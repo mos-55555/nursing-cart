@@ -56,7 +56,7 @@
     /* ── 控制按鈕 ── */
     .controls { display: flex; flex-direction: column; gap: 8px; }
     .controls .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .controls .primary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .controls .primary { display: grid; grid-template-columns: minmax(0, 1fr); }
     .controls .primary button { flex-direction: column; justify-content: center; gap: 0; line-height: 1.25; padding: 8px 6px; text-align: center; }
     .controls .primary b { font-size: 0.95rem; }
     .controls .primary small { font-size: 0.75rem; font-weight: 500; opacity: .9; }
@@ -194,9 +194,7 @@
     <div class="card">
       <div class="controls">
         <div class="row primary">
-          <button class="btn-prewarn" onclick="triggerPreWarning(103)"><b>預警搶跑</b><small>103 床</small></button>
-          <button class="btn-codeblue" onclick="triggerCodeBlue(101, 'CARDIAC')"><b>心臟驟停</b><small>101 床</small></button>
-          <button class="btn-shock" onclick="triggerCodeBlue(105, 'ANAPHYLAXIS')"><b>過敏性休克</b><small>105 床</small></button>
+          <button class="btn-codeblue" onclick="triggerRandomEvent()"><b>隨機突發狀況</b><small>隨機病房・隨機情況</small></button>
         </div>
         <div class="row">
           <button class="btn-ghost" onclick="spawnCorridorObstacle()">＋ 走廊人群／點滴架</button>
@@ -215,7 +213,7 @@
       </div>
 
       <div class="canvas-wrapper">
-        <canvas id="hospitalCanvas" width="1400" height="500"></canvas>
+        <canvas id="hospitalCanvas" width="1140" height="500"></canvas>
       </div>
       <p class="map-hint"><b>點病房</b>：那一間發生急救　<b>點走廊</b>：放一支點滴架<span class="only-mobile">　地圖可左右滑動</span></p>
 
@@ -441,28 +439,25 @@
 
     const WARDS = [
       { id: 101, name: "101 病房", patient: "王先生 (術後監護)", x: 260, y: 115, doorY: 185, side: "top", type: "CARDIAC" },
-      { id: 102, name: "102 病房", patient: "陳奶奶 (心衰竭)", x: 460, y: 115, doorY: 185, side: "top", type: "CARDIAC" },
-      { id: 103, name: "103 病房", patient: "林先生 (高風險心律)", x: 660, y: 115, doorY: 185, side: "top", type: "CARDIAC" },
+      { id: 102, name: "102 病房", patient: "陳奶奶 (心衰竭)", x: 430, y: 115, doorY: 185, side: "top", type: "CARDIAC" },
+      { id: 103, name: "103 病房", patient: "林先生 (高風險心律)", x: 600, y: 115, doorY: 185, side: "top", type: "CARDIAC" },
       { id: 104, name: "104 病房", patient: "張同學 (急性氣喘)", x: 310, y: 385, doorY: 315, side: "bottom", type: "ANAPHYLAXIS" },
-      { id: 105, name: "105 病房", patient: "李小姐 (藥物過敏史)", x: 500, y: 385, doorY: 315, side: "bottom", type: "ANAPHYLAXIS" },
-      { id: 106, name: "106 病房", patient: "黃爺爺 (一般內科)", x: 680, y: 385, doorY: 315, side: "bottom", type: "CARDIAC" },
-      // 東側擴建的新病房（取代原本用不到的休息室、洗手間、護理長室、示教室）
-      { id: 107, name: "107 病房", patient: "周阿姨 (心律不整)", x: 1100, y: 115, doorY: 185, side: "top", type: "CARDIAC" },
-      { id: 108, name: "108 病房", patient: "吳先生 (冠心症)", x: 1250, y: 115, doorY: 185, side: "top", type: "CARDIAC" },
-      { id: 109, name: "109 病房", patient: "蔡小弟 (氣喘發作)", x: 845, y: 385, doorY: 315, side: "bottom", type: "ANAPHYLAXIS" },
-      { id: 110, name: "110 病房", patient: "鄭小姐 (食物過敏)", x: 995, y: 385, doorY: 315, side: "bottom", type: "ANAPHYLAXIS" }
+      { id: 105, name: "105 病房", patient: "李小姐 (藥物過敏史)", x: 480, y: 385, doorY: 315, side: "bottom", type: "ANAPHYLAXIS" },
+      { id: 106, name: "106 病房", patient: "黃爺爺 (一般內科)", x: 650, y: 385, doorY: 315, side: "bottom", type: "CARDIAC" },
+      // 107–110：病房依序排在走廊兩側（已拿掉治療室、備藥室、污物間、隔離病房等與急救流程無關的房間）
+      { id: 107, name: "107 病房", patient: "周阿姨 (心律不整)", x: 770, y: 115, doorY: 185, side: "top", type: "CARDIAC" },
+      { id: 108, name: "108 病房", patient: "吳先生 (冠心症)", x: 940, y: 115, doorY: 185, side: "top", type: "CARDIAC" },
+      { id: 109, name: "109 病房", patient: "蔡小弟 (氣喘發作)", x: 820, y: 385, doorY: 315, side: "bottom", type: "ANAPHYLAXIS" },
+      { id: 110, name: "110 病房", patient: "鄭小姐 (食物過敏)", x: 990, y: 385, doorY: 315, side: "bottom", type: "ANAPHYLAXIS" }
     ];
 
-    // ===== 東側擴建：病房區之外的功能空間（參考住院樓層：治療室、備藥室、家屬休息室、洗手間、電梯廳）=====
+    // ===== 病房區之外的功能空間（可在此加入；目前留空）=====
     const FACILITIES = [
-      { id: "treat",  name: "治療室",     sub: "換藥・抽血",   x: 815,  doorY: 185, side: "top",    color: "#22d3ee" },
-      { id: "pharm",  name: "備藥室",     sub: "藥品・耗材",   x: 955,  doorY: 185, side: "top",    color: "#a3e635" },
-      { id: "dirty",  name: "污物間",     sub: "汙衣・廢棄物", x: 1135, doorY: 315, side: "bottom", color: "#a8a29e" },
-      { id: "iso",    name: "隔離病房",   sub: "負壓・限制探視", x: 1265, doorY: 315, side: "bottom", color: "#f87171" }
+      // 目前不放額外的功能空間（只保留病房、醫師值班室、護理站、電梯），地圖更精簡
     ];
     const ROOMS = WARDS.concat(FACILITIES);     // 所有走廊上有門的房間（讓道不能站門口、點滴架不能停門口）
-    const CORR_MIN = 210, CORR_MAX = 1340;      // 走廊上人／車可到的 x 範圍
-    const CORR_END = 1360;                    // 走廊地板右端（盡頭是電梯）
+    const CORR_MIN = 210, CORR_MAX = 1080;      // 走廊上人／車可到的 x 範圍
+    const CORR_END = 1100;                    // 走廊地板右端（盡頭是電梯）
 
     // Simulation State
     let simState = "IDLE"; // IDLE, PRE_WARNING, PRE_READY, CODE_BLUE, ARRIVED
@@ -640,8 +635,24 @@
     }
 
     // Feature 2: Code Blue Emergency Dispatch
-    function triggerCodeBlue(wardId, typeOverride = null, fromQueue = false) {
-      const ward = WARDS.find(w => w.id === wardId);
+    // ===== 隨機突發狀況：隨機挑一間目前穩定的病房，隨機發生「預警」或「急救」=====
+    function triggerRandomEvent() {
+      const free = WARDS.filter(w => patients[w.id] && patients[w.id].state === "STABLE");
+      if (!free.length) { addLog("ℹ️ 所有病房都正在處置中，請稍候再觸發。", "info"); return; }
+      const ward = free[Math.floor(Math.random() * free.length)];
+      const cartFree = simState === "PATROL" || simState === "IDLE" || simState === "CHARGING" || simState === "TO_DOCK";
+      // 車子有空時約 4 成是生理預警（提前搶跑），其餘是突發急救；車子正忙時只會是突發急救
+      if (cartFree && Math.random() < 0.4) {
+        addLog(`🎲 隨機事件：${ward.name}（${ward.patient}）生命徵象出現異常趨勢`, "warn");
+        triggerPreWarning(ward.id);
+      } else {
+        const label = ward.type === "ANAPHYLAXIS" ? "過敏性休克／呼吸窘迫" : "心臟驟停";
+        addLog(`🎲 隨機事件：${ward.name}（${ward.patient}）突發${label}`, "danger");
+        triggerCodeBlue(ward.id, ward.type);
+      }
+    }
+
+    function triggerCodeBlue(wardId, typeOverride = null, fromQueue = false) {      const ward = WARDS.find(w => w.id === wardId);
       if (!ward) return;
       const pt = patients[ward.id];
       if (!fromQueue && pt && (pt.state === "CRITICAL" || pt.state === "TREATING")) {
@@ -683,7 +694,7 @@
       // 不要剛好生成在車子身上（離車子至少 70px）
       let randX, randY, tries = 0;
       do {
-        randX = 240 + Math.random() * 1060;
+        randX = 240 + Math.random() * 800;
         randY = 220 + Math.random() * 60;
       } while (Math.hypot(randX - cart.x, randY - cart.y) < 70 && ++tries < 30);
       const isPole = Math.random() > 0.5;
@@ -740,7 +751,7 @@
       }
 
       // If clicked in main corridor, spawn an obstacle there
-      if (clickY > 195 && clickY < 305 && clickX > 180 && clickX < 1350) {
+      if (clickY > 195 && clickY < 305 && clickX > 180 && clickX < 1090) {
         obstacles.push({
           type: "pole",
           label: "臨時路障",
@@ -944,11 +955,7 @@
         { text: "查房量生命徵象", ward: true, dur: [420, 700] },
         { text: "送藥", ward: true, dur: [300, 480] },
         { text: "換點滴", ward: true, dur: [400, 640] },
-        { text: "回護理站寫紀錄", spot: "station", dur: [300, 480] },
-        { text: "到備藥室領藥", room: "pharm", dur: [240, 400] },
-        { text: "到治療室備物", room: "treat", dur: [400, 640] },
-        { text: "處理污物", room: "dirty", dur: [240, 400] },
-        { text: "隔離病房照護", room: "iso", dur: [500, 800] }
+        { text: "回護理站寫紀錄", spot: "station", dur: [300, 480] }
       ],
       visitor: [
         { text: "探視病人", ward: true, dur: [700, 1200] },
@@ -1651,7 +1658,7 @@
     }
 
     // 固定巡邏路線：沿走廊中線在 A、B 兩端來回
-    const PATROL_A = { x: 230, y: 250 }, PATROL_B = { x: 1310, y: 250 };
+    const PATROL_A = { x: 230, y: 250 }, PATROL_B = { x: 1050, y: 250 };
     function nextPatrolPoint() {
       return Math.abs(cart.x - PATROL_A.x) > Math.abs(cart.x - PATROL_B.x) ? PATROL_A : PATROL_B;
     }
@@ -1829,7 +1836,7 @@
       ctx.fillStyle = "#94a3b8"; ctx.font = "13px Microsoft JhengHei";
       ctx.fillText("電梯", CORR_END + 3, 200);
 
-      // 東側擴建房間：治療室、備藥室、家屬休息室、洗手間
+      // 病房以外的功能空間（目前沒有）
       for (const f of FACILITIES) {
         const bx = f.x - 65, by = f.side === "top" ? 45 : 315;
         ctx.fillStyle = "#131c2e"; ctx.fillRect(bx, by, 130, 140);
