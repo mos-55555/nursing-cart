@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>搶跑黃金四分鐘｜智慧急救護理車調度與光達清道模擬系統</title>
-  <meta name="claude:search" content="住院病房樓層的智慧急救護理車模擬：床邊生命徵象異常時自動派車，車子以光達避障穿過走廊人群並廣播請人讓路。可點病房觸發急救、增加人群與點滴架、調整播放速度，並執行四種情境的對照實驗與統計檢定。深色控制台風格，含平面圖、病人監測面板與研究說明。" />
+  <meta name="claude:search" content="住院病房樓層的智慧急救護理車模擬：床邊生命徵象異常時自動派車，車子以光達避障穿過走廊人群並廣播請人讓路。可點病房觸發急救、增加走廊人群、調整播放速度，並執行四種情境的對照實驗與統計檢定。深色控制台風格，含平面圖、病人監測面板與研究說明。" />
   <style>
     :root {
       --bg-dark: #0b1120;
@@ -103,6 +103,7 @@
                    border: 1px solid #1e293b; border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; }
     .patient-row .pr-ward { font-weight: 700; color: #e2e8f0; }
     .patient-row .pr-name { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .patient-row .pr-dev { display: block; color: #67e8f9; font-size: 0.7rem; }
     .patient-row .pr-vital { font-family: monospace; color: #e2e8f0; }
     .patient-row .pr-badge { text-align: center; font-weight: 700; border-radius: 6px; padding: 2px 0; font-size: 0.74rem; }
     .auto-toggle { font-size: 0.82rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; cursor: pointer; min-height: 32px; }
@@ -151,6 +152,9 @@
     /* ── 研究說明 ── */
     .report { max-width: 900px; }
     .report details { border-top: 1px solid #1e293b; padding: 12px 2px; }
+    .judge-box { background: #0c1f2b; border: 1px solid #155e75; border-radius: 10px; padding: 12px 16px; margin-bottom: 12px; }
+    .judge-box p, .judge-box li { color: #e2e8f0; font-size: 15px; line-height: 1.8; }
+    .judge-box ol { padding-left: 22px; }
     .report summary { cursor: pointer; font-weight: 700; color: #e2e8f0; font-size: 16px; min-height: 32px; }
     .report p, .report li { color: #cbd5e1; font-size: 15px; line-height: 1.8; margin-top: 6px; }
     .report ol, .report ul { padding-left: 22px; }
@@ -197,7 +201,7 @@
           <button class="btn-codeblue" onclick="triggerRandomEvent()"><b>隨機突發狀況</b><small>隨機病房・隨機情況</small></button>
         </div>
         <div class="row">
-          <button class="btn-ghost" onclick="spawnCorridorObstacle()">＋ 走廊人群／點滴架</button>
+          <button class="btn-ghost" onclick="spawnCorridorObstacle()">＋ 走廊人群</button>
           <button class="btn-ghost" onclick="simulateLowBattery()">模擬低電量</button>
           <button class="btn-ghost" onclick="resetSimulation()">重置</button>
           <label class="speed-pick">播放速度
@@ -215,7 +219,7 @@
       <div class="canvas-wrapper">
         <canvas id="hospitalCanvas" width="1140" height="500"></canvas>
       </div>
-      <p class="map-hint"><b>點病房</b>：那一間發生急救　<b>點走廊</b>：放一支點滴架<span class="only-mobile">　地圖可左右滑動</span></p>
+      <p class="map-hint"><b>病房裡的數值</b>：只顯示該病人裝置量得到的項目，「分」＝NEWS2 預警分數（越高越危險）　<b>點病房</b>：那一間發生急救　<b>點走廊</b>：加入一位行人<span class="only-mobile">　地圖可左右滑動</span></p>
 
       <details class="legend">
         <summary>圖例</summary>
@@ -224,8 +228,6 @@
           <div class="legend-item"><span class="dot" style="background:rgba(6,182,212,0.5);"></span> 光達掃描射線（紅線＝前方約 4 m 內有障礙）</div>
           <div class="legend-item"><span class="dot" style="background:#10b981;"></span> 走廊清道光束</div>
           <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span> 走動人員（綠色＝聽到廣播靠邊讓道；約 1/4 訪客不理會）</div>
-          <div class="legend-item"><span class="dot" style="background:#60a5fa;"></span> 願意幫忙移點滴架的人</div>
-          <div class="legend-item"><span class="dot" style="background:#a855f7;"></span> 點滴架（只有擋在路線上的才需要移）</div>
         </div>
       </details>
     </div>
@@ -322,7 +324,13 @@
             <tr><td>傳統：呼叫與分派時間（秒）</td><td><input id="pTalert" type="number" value="10"></td></tr>
             <tr><td>傳統：取車準備時間（秒）</td><td><input id="pTfetch" type="number" value="10"></td></tr>
             <tr><td>人工派車：觸控設定目的地（秒）</td><td><input id="pTset" type="number" value="5"></td></tr>
-            <tr><td>走廊人流（額外人數／障礙）</td><td>0、3、6 三個等級</td></tr>
+            <tr><td>警報確認：心電監視器（秒）</td><td><input id="pTdetEcg" type="number" value="10"></td></tr>
+            <tr><td>警報確認：指夾血氧（秒）</td><td><input id="pTdetOxi" type="number" value="15"></td></tr>
+            <tr><td>警報確認：床墊感測（秒）</td><td><input id="pTdetBed" type="number" value="30"></td></tr>
+            <tr><td>自動派車：系統判斷與傳送（秒）</td><td><input id="pTdisp" type="number" value="2"></td></tr>
+            <tr><td>進房停到床邊、開艙（秒，所有情境）</td><td><input id="pTdock" type="number" value="5"></td></tr>
+            <tr><td>生理預警偵測率（%，D 情境）</td><td><input id="pPwarn" type="number" value="60" min="0" max="100"></td></tr>
+            <tr><td>走廊人流（額外行人）</td><td>0、3、6 三個等級</td></tr>
           </table>
           <div class="exp-actions">
             <button class="btn-codeblue" id="btnRunExp" onclick="runExperiment()">▶ 執行對照實驗</button>
@@ -346,6 +354,16 @@
     <div class="card report">
       <div class="card-header"><h2>研究說明</h2><span class="hint-text">對應創意計畫書的章節架構</span></div>
 
+      <div class="judge-box">
+        <p><b>一分鐘看懂本作品</b></p>
+        <ol>
+          <li><b>病人身上的裝置發現異常</b>：依病症不同，有的接心電監視器、有的只夾血氧或量血壓，一般病房的病人甚至可以只用床墊下的感測器，不必貼任何導線。</li>
+          <li><b>系統自動派車、派醫師</b>：不用護理師跑回護理站推車，也不用在車上按螢幕設定目的地。</li>
+          <li><b>護理車廣播清道、繞過行人到床邊</b>：到床後依病症自動打開 AED 或藥物艙。</li>
+        </ol>
+        <p><b>競賽類別：</b>智慧醫療——對應「智慧醫院解決方案」「AI 與 IoT 應用」與「零接觸科技」（床墊式非接觸監測）。<b>發想展品：</b>2026 台灣醫療科技展報導中的馬偕紀念醫院 AI 智慧護理車 [13]。</p>
+      </div>
+
       <details open><summary>一、研究背景與問題</summary>
         <p>院內心跳停止（In-hospital cardiac arrest, IHCA）中，<b>可電擊心律（VF／無脈搏 VT）每延遲一分鐘電擊，存活率就下降</b>。美國 369 家醫院、6,789 名病人的研究發現，30.1% 的病人電擊延遲超過 2 分鐘，延遲組出院存活率 22.2%，及時組 39.3% [1]。</p>
         <p>延遲的常見原因之一是<b>急救車與 AED 放在護理站，需要有人跑回去推過來</b>；病房離護理站越遠、夜班人力越少，取車時間越長。另一方面，研究也發現多數病人在心跳停止前 1–4 小時已有生命徵象異常 [2]，代表「事前預警」有機會爭取時間。</p>
@@ -365,25 +383,35 @@
         <p><b>全自動流程（本作品的改良重點）：</b>床邊生命徵象儀 → Wi-Fi 傳送心率、血氧 → 中控計算 NEWS2 子分數並判斷「預警」或「急救（Code Blue）」→ <b>自動</b>指派護理車與值班醫師前往該床 → 車子沿途聲光清道、光達避障 → 抵達後依急救類型自動解鎖艙門。全程不需護理師操作護理車。</p>
         <p><b>硬體原型：</b>ESP32 微控制器（內建 Wi-Fi，作為接收生理數據與導航的控制核心）、RPLidar 2D 光達（360° 掃描）、超音波近距離感測（安全停車）、差速馬達、伺服馬達電子鎖艙門、蜂鳴器與 LED 警示燈。本網頁為同一套控制邏輯的樓層尺度模擬。</p>
         <p><b>局部避障：</b>每一刻取樣 ±100°、每 5° 一個候選方向，向前預測 140 px（約 5.6 m）內的行人位置（等速模型），以「離障礙物的淨距、與目標方向的偏差、轉向幅度」加權評分，選出最佳方向並依淨距降速。概念上屬於動態視窗法（DWA）[4] 與向量場直方圖（VFH）[5] 一類的取樣式局部規劃。</p>
-        <p><b>主動廣播清道：</b>護理車行進時以語音與畫面主動提醒「請靠邊讓路，請保持走道暢通」；只有<b>擋在接下來行進路線上</b>的點滴架才請人移開，靠牆的不必移。行人不一定配合：不讓路的人由車子光達避障自行繞過；若被擋超過約 10 秒，系統再次廣播並通知護理站，必要時派支援護理師清出通道。</p>
+        <p><b>主動廣播清道：</b>護理車行進時以語音與畫面主動提醒「請靠邊讓路，請保持走道暢通」；行人不一定配合：不讓路的人由車子光達避障自行繞過；若被擋超過約 10 秒，系統再次廣播並通知護理站。</p>
         <p><b>安全停車：</b>對應原型車的超音波近距感測，若下一步會碰到人就原地停住不前進。</p>
-        <p><b>生理預警：</b>以 NEWS2 的心率與血氧兩項子分數監測（畫面上的 N2 值），異常時提前派車與醫師至床邊待命。同時有多位病人惡化時，值班室依序加派醫師（最多 4 位），護理車依序支援。</p>
+        <p><b>依病症配置監測裝置：</b>不是每位病人都會接心電圖。本系統依病症使用不同裝置，只看該裝置量得到的數值，並以 NEWS2 [3] 對應項目的子分數加總（畫面上的「分」）：</p>
+        <table class="exp-table" style="margin:6px 0;">
+          <tr><th>病症（病房）</th><th>監測裝置</th><th>看哪些數值</th><th>為什麼</th></tr>
+          <tr><td>心臟疾病、術後（101–103、107、108）</td><td>心電監視器</td><td>心率與心律、血氧（術後加血壓）</td><td>致命心律（VF）只有心電圖能直接看到；可電擊心律越早電擊越好 [1]</td></tr>
+          <tr><td>氣喘（104、109）</td><td>指夾血氧＋呼吸感測</td><td>呼吸速率、血氧、脈搏</td><td>呼吸速率是預測惡化最重要卻最常被忽略的生命徵象 [7]</td></tr>
+          <tr><td>過敏史（105、110）</td><td>指夾血氧＋自動血壓計</td><td>收縮壓、血氧、脈搏</td><td>過敏性休克的診斷依據是血壓下降（收縮壓 &lt; 90 mmHg 或比平常下降 &gt; 30%）與缺氧 [8]</td></tr>
+          <tr><td>一般內科（106）</td><td>非接觸床墊感測</td><td>心率、呼吸速率</td><td>一般病房病人通常不接監視器；床墊感測不用貼導線，可連續監測心率與呼吸 [9]</td></tr>
+        </table>
+        <p><b>警報確認時間：</b>裝置不會一看到異常就立刻報警，要持續數秒以排除雜訊誤報。血氧警報的延遲常設定在 10–15 秒 [10]；心電圖判讀 VF 較直接，設 10 秒；床墊感測沒有公開數據，保守設 30 秒。這些都可在對照實驗中調整。</p>
+        <p><b>生理預警：</b>分數升高時提前派車與醫師至床邊待命。同時有多位病人惡化時，值班室依序加派醫師（最多 4 位），護理車依序支援。</p>
         <p><b>到點作業：</b>依急救類型自動解鎖對應艙門（心臟驟停→AED；過敏性休克→腎上腺素與插管組）。</p>
       </details>
 
       <details><summary>四、實驗設計</summary>
         <ul>
           <li><b>情境：</b>
-            (A) 傳統推車：護理師跑回護理站取車再推回床邊，以路徑長÷速度＋固定作業時間估算。
+            (A) 傳統推車：監視器警報後，護理師跑回護理站取車再推回床邊，以路徑長÷速度＋固定作業時間估算。
             (B) 自走車・人工派車（現行智慧護理車做法 [6]）：車停在護理站，護理師發現異常→跑到護理站→在觸控螢幕設定目的地，車才出發；人工延遲以模型估算，行駛段實際模擬。
-            (C) 生命徵象直連・自動派車（本作品）：車平時在走廊巡邏，生命徵象儀判定急救的瞬間自動出發。
-            (D) C＋生理預警搶跑：預警時先行出發，提前量可調。</li>
+            (C) 生命徵象直連・自動派車（本作品）：車平時在走廊巡邏，監視器確認異常、系統派車後自動出發。
+            (D) C＋生理預警搶跑：只有一部分心跳停止會事先被預警抓到（偵測率可調）；抓到的預警時先行出發，沒抓到的與 C 相同。</li>
+          <li><b>共同延遲（所有情境都計入）：</b>裝置確認異常並發警報（心電監視器 10 秒、指夾血氧 15 秒、床墊感測 30 秒）、抵達後進房停到床邊並開艙（預設 5 秒）；自動派車另加系統判斷與傳送（預設 2 秒）。這些都是假設值，可在參數表調整。</li>
           <li><b>主要比較：</b>C vs B（驗證「免人工操作」的效益，H1）、D vs C（預警的額外效益，H2）；A 作為傳統基準。</li>
           <li><b>配對設計：</b>每個人流等級先產生同一組隨機病房序列，四種情境使用相同病房，以 Wilcoxon 符號等級檢定比較。</li>
-          <li><b>自變項：</b>情境、走廊人流（0／3／6 個額外行人或點滴架）。<b>依變項：</b>設備到床時間、2 分鐘內到床比例、最小人車淨距、碰撞次數、停等時間、醫師到場時間。</li>
-          <li><b>接觸定義：</b>車子行進途中，與行人／醫師的外輪廓重疊超過 1 px（約 4 cm）的幀數（模擬會把人推回車身外並記錄一次），加上與點滴架重疊超過 4 cm 的幀數。</li>
-          <li><b>行人配合度：</b>不是每個人都會配合——訪客約 75%、護理師約 95% 聽到廣播會靠邊讓道；願意幫忙移點滴架的訪客約 35%、護理師約 80%。不配合的人照常走自己的路，由車子避障繞行。</li>
-          <li><b>換算：</b>地圖比例 25 px＝1 m；每一步模擬 ≈ 0.06 秒（由護理車速度 V<sub>cart</sub> 推得）。所有角色的速度以 m/s、所有等待／處置時間以秒設定，再統一換算成每步的位移與步數：護理車急救 2.78 m/s（10 km/h，廣播清道後的上限，假設）、巡邏 1.0 m/s；醫護急救跑步 2.22 m/s（8 km/h）；一般步行訪客約 1.3、護理師約 1.4 m/s（±10%，成人平均步速 1.2–1.4 m/s）；推點滴架 1.0 m/s；傳統推急救車 1.2 m/s；醫師床邊處置約 30 秒。</li>
+          <li><b>自變項：</b>情境、走廊人流（0／3／6 個額外行人）。<b>依變項：</b>設備到床時間、2 分鐘內到床比例、最小人車淨距、碰撞次數、停等時間、醫師到場時間。</li>
+          <li><b>接觸定義：</b>車子行進途中，與行人／醫師的外輪廓重疊超過 1 px（約 4 cm）的幀數（模擬會把人推回車身外並記錄一次）。</li>
+          <li><b>行人配合度：</b>不是每個人都會配合——訪客約 75%、護理師約 95% 聽到廣播會靠邊讓道。不配合的人照常走自己的路，由車子避障繞行。</li>
+          <li><b>換算：</b>地圖比例 25 px＝1 m；每一步模擬 ≈ 0.06 秒（由護理車速度 V<sub>cart</sub> 推得）。所有角色的速度以 m/s、所有等待／處置時間以秒設定，再統一換算成每步的位移與步數：護理車急救 2.78 m/s（10 km/h，廣播清道後的上限，假設）、巡邏 1.0 m/s；醫護急救跑步 2.22 m/s（8 km/h）；一般步行訪客約 1.3、護理師約 1.4 m/s（±10%，成人平均步速 1.2–1.4 m/s）；傳統推急救車 1.2 m/s；醫師床邊處置約 30 秒。</li>
         </ul>
       </details>
 
@@ -395,7 +423,9 @@
         <ul>
           <li>本結果為<b>模擬</b>，傳統模式的時間是以假設參數估算，並非實測；下一步應在實際病房走廊以碼表實測傳統取車時間與原型車行駛時間。</li>
           <li>行人速度與配合度為依常見數值設定的假設；真實環境中的人流行為（推輪椅、病床移動、成群行走）更複雜。</li>
-          <li>生理預警只用到 NEWS2 的 2 項（完整 NEWS2 含呼吸速率、血壓、體溫、意識等 7 項）；病人生命徵象為程式產生，非真實病歷資料。</li>
+          <li>每位病人只用到 NEWS2 六項參數中裝置量得到的 2–3 項；體溫、意識狀態與是否使用氧氣無法由這些裝置連續取得 [3]。病人生命徵象為程式產生，非真實病歷資料。</li>
+          <li>預警不可能抓到每一次惡化：NEWS2 預測 24 小時內院內心跳停止的鑑別力僅屬中等或偏差 [11]；本研究預警偵測率預設 60%，參考「約 59% 病人在心跳停止前 1–4 小時已有生命徵象異常」[2]。</li>
+          <li>車速：市售醫院自走車最高速度多約 1 m/s [12]；本模擬的 10 km/h（2.78 m/s）是假設急救時廣播清道後的上限，實際可行性需以原型車與安全規範驗證，可在對照實驗中調低重跑。</li>
           <li>「設備到床」不等於「完成電擊」，仍需醫護人員操作；本系統的目標是縮短前段的取車時間。</li>
           <li>未來：加入電梯跨樓層、多台車協同調度、與醫院護理資訊系統（HIS）介接取得真實預警訊號。</li>
         </ul>
@@ -406,12 +436,13 @@
         <table class="exp-table" style="margin-top:6px;">
           <tr><th>比較項目</th><th>現有智慧護理車 [6]</th><th>本作品</th></tr>
           <tr><td>如何出發</td><td>護理人員在觸控螢幕設定起訖點</td><td>床邊生命徵象儀判定異常後<b>自動派車</b></td></tr>
-          <tr><td>與生理監視器連線</td><td>報導中未提及</td><td>直接接收心率、血氧，計算 NEWS2 子分數</td></tr>
+          <tr><td>與生理監視器連線</td><td>報導中未提及</td><td>依病症接收心電監視器、指夾血氧、血壓計或床墊感測的數據，計算 NEWS2 子分數</td></tr>
           <tr><td>預警</td><td>報導提及未來將加入「異常偵測」</td><td>預警時即提前出發到床邊待命</td></tr>
           <tr><td>急救情境</td><td>報導中未提及</td><td>聲光清道、行人讓道、到點自動解鎖 AED／藥物艙</td></tr>
           <tr><td>人員協同</td><td>—</td><td>同時派遣值班醫師；多床同時出事時依序加派</td></tr>
         </table>
-        <p class="todo">【請確認】競賽規定題目需以「台灣醫療科技展」展出項目發想。請確認此智慧護理車（或臺師大、馬偕的相關技術）是否在展內展出；若不是，請改填你們在展場看到的相關展品（例如生理監視器、自走車、智慧病房方案的廠商與產品名稱），並保留上表的比較方式。</p>
+        <p><b>與展覽的連結：</b>民報 2026 年 12 月 6 日的「醫療科技展」系列報導，在介紹 2026 台灣醫療科技展的 AI 智慧醫療成果時，提到馬偕紀念醫院結合 AI 智慧護理車、語音紀錄與護理交班系統，智慧護理車能自動跟隨護理人員 [13]。報導中同樣沒有提到與生理監視器連線，這正是本作品要補上的部分。</p>
+        <p class="todo">【建議補強】報導沒有寫出展位編號。若能取得主辦單位展商名錄或展場照片，可附在計畫書中作為「以展出項目發想」的佐證。</p>
       </details>
 
       <details><summary>參考文獻</summary>
@@ -422,6 +453,13 @@
           <li>Fox D, Burgard W, Thrun S. The dynamic window approach to collision avoidance. <i>IEEE Robotics &amp; Automation Magazine</i>. 1997;4(1):23-33.</li>
           <li>Borenstein J, Koren Y. The vector field histogram—fast obstacle avoidance for mobile robots. <i>IEEE Trans Robot Autom</i>. 1991;7(3):278-288.</li>
           <li>國立臺灣師範大學公共事務中心。臺師大電機系王偉彥攜手馬偕醫院研發「智慧護理車」打造人本AI照護新未來。臺師大研究亮點網。https://rh.acad.ntnu.edu.tw/tw/article/content/376</li>
+          <li>Cretikos MA, Bellomo R, Hillman K, et al. Respiratory rate: the neglected vital sign. <i>Med J Aust</i>. 2008;188(11):657-659.</li>
+          <li>Cardona V, Ansotegui IJ, Ebisawa M, et al. World Allergy Organization anaphylaxis guidance 2020. <i>World Allergy Organ J</i>. 2020;13(10):100472. doi:10.1016/j.waojou.2020.100472</li>
+          <li>National Institute for Health and Care Excellence (NICE). <i>EarlySense for heart and respiratory monitoring and predicting patient deterioration</i> (Medtech innovation briefing MIB49). 2016. https://www.nice.org.uk/advice/mib49</li>
+          <li>Alarms, oxygen saturations, and SpO2 averaging time in the NICU. <i>J Neonatal Perinatal Med</i>. 2016. PMID: 27834782. doi:10.3233/NPM-16162</li>
+          <li>The predictive power of the National Early Warning Score (NEWS) 2, as compared to NEWS, among patients assessed by a Rapid response team: a prospective multi-centre trial. <i>Resuscitation Plus</i>. 2022. PMCID: PMC8718668.</li>
+          <li>Panasonic. Autonomous delivery robot HOSPI（規格：最高速度 1 m/s）. Panasonic Newsroom, 2019. https://news.panasonic.com/global/stories/2019/69861.html</li>
+          <li>鄒尚謙。醫療科技展1》AI幫醫護減壓 護理紀錄省75%時間、機器人每日搬運200趟。民報。2026-12-06。https://www.peoplenews.tw/articles/healthcare/71733</li>
         </ol>
       </details>
     </div>
@@ -478,7 +516,11 @@
       V_PUSH: 1.2,     // 傳統模式：推急救車返回速度 (m/s)（假設）
       T_ALERT: 10,     // 傳統模式：發現異常→呼叫支援、決定由誰去取車 (s)（假設）
       T_FETCH: 10,     // 傳統模式：在護理站解鎖、拔除充電線、推出急救車 (s)（假設）
-      T_SET: 5         // 人工派車：在護理車觸控螢幕設定起訖點 (s)（假設）
+      T_SET: 5,        // 人工派車：在護理車觸控螢幕設定起訖點 (s)（假設）
+      T_DET: { ECG: 10, OXI: 15, BED: 30 },   // 裝置確認異常並發出警報 (s)，依裝置不同（假設；參考血氧警報延遲 10–15 秒 [10]，床墊感測無公開數據）
+      T_DISPATCH: 2,   // 自動派車：中控判斷、無線傳送、車子停止巡邏並轉向 (s)（假設）
+      T_DOCK: 5,       // 抵達門口後進房、停到床邊、打開艙門 (s)（假設；所有情境共用）
+      P_WARN: 0.6      // 生理預警偵測率：心跳停止前能被預警抓到的比例（假設）
     };
     const SIM_CB_SPEED = 4.1; // Code Blue 時模擬車速 (px/幀)
     const secPerFrame = () => (SIM_CB_SPEED / MODEL.PX_PER_M) / MODEL.V_CART;
@@ -498,13 +540,14 @@
       return MODEL.T_ALERT + d / MODEL.V_RUN + MODEL.T_FETCH + d / MODEL.V_PUSH;
     }
 
-    // NEWS2（英國皇家內科醫學會國家早期預警評分第 2 版）中「心率」與「血氧（Scale 1）」兩項子分數
-    function news2Partial(hr, spo2) {
-      const h = Math.round(hr), s = Math.round(spo2);
-      const hrS = h <= 40 ? 3 : h <= 50 ? 1 : h <= 90 ? 0 : h <= 110 ? 1 : h <= 130 ? 2 : 3;
-      const spS = s <= 91 ? 3 : s <= 93 ? 2 : s <= 95 ? 1 : 0;
-      return hrS + spS;
-    }
+    // NEWS2（英國皇家內科醫學會國家早期預警評分第 2 版）[3] 的子分數：只加總「這位病人的裝置量得到」的項目
+    const N2 = {
+      hr:   v => v <= 40 ? 3 : v <= 50 ? 1 : v <= 90 ? 0 : v <= 110 ? 1 : v <= 130 ? 2 : 3,   // 心率
+      spo2: v => v <= 91 ? 3 : v <= 93 ? 2 : v <= 95 ? 1 : 0,                                // 血氧 Scale 1
+      rr:   v => v <= 8 ? 3 : v <= 11 ? 1 : v <= 20 ? 0 : v <= 24 ? 2 : 3,                    // 呼吸速率
+      sbp:  v => v <= 90 ? 3 : v <= 100 ? 2 : v <= 110 ? 1 : v <= 219 ? 0 : 3                  // 收縮壓
+    };
+    function news2Partial(p) { return p.params.reduce((s, k) => s + N2[k](Math.round(p[k])), 0); }
     let prePositionedBonus = false;
     let lastAvoidLogTime = 0;
     let battery = 100;        // 電量 %
@@ -544,7 +587,6 @@
       obstacles = [
         makePerson("家屬", 340, 235, 0.65),
         makePerson("護理師", 580, 268, -0.75),
-        { type: "pole", label: "點滴架", x: 410, y: 222, vx: 0, vy: 0, r: 8 },
         makeDoctor()
       ];
     }
@@ -626,12 +668,12 @@
 
       cart.waypoints = buildWaypoints(ward, false);
       updateStatusUI("PRE_WARNING", `⚡ 生理預警搶跑中：提前進入 ${ward.name} 床邊待命`);
-      const cardiac = ward.type === "CARDIAC";
-      document.getElementById("ecgPatientLabel").textContent = `生理預警：${ward.name} ${ward.patient} 偵測${cardiac ? "致命心律不整" : "呼吸／血氧惡化"}前兆！`;
-      document.getElementById("ecgAlertBadge").textContent = cardiac ? "VT PRE-ALERT" : "SpO₂ PRE-ALERT";
+      const pw = patients[ward.id];
+      document.getElementById("ecgPatientLabel").textContent = `生理預警：${ward.name} ${ward.patient}｜${DEVICES[pw.dev].short}：${detectText(pw, false)}`;
+      document.getElementById("ecgAlertBadge").textContent = "預警";
       document.getElementById("ecgAlertBadge").style.color = "#f59e0b";
 
-      addLog(`⚡ 生理監測AI偵測 ${ward.name} 出現${cardiac ? "心室頻脈(VT)" : "血氧急速下降、呼吸窘迫"}前兆，系統不等按鈴「提前派車搶跑」進房待命！`, "warn");
+      addLog(`⚡ ${ward.name} 的${DEVICES[pw.dev].short}偵測到${detectText(pw, false)}（預警分數 ${news2Partial(pw)}），系統不等按鈴「提前派車搶跑」進房待命！`, "warn");
     }
 
     // Feature 2: Code Blue Emergency Dispatch
@@ -683,7 +725,7 @@
 
       cart.waypoints = buildWaypoints(ward, false);
       updateStatusUI("CODE_BLUE", `🚨 CODE BLUE 緊急出動：前往 ${ward.name}（走廊聲光清道啟動）`);
-      document.getElementById("ecgPatientLabel").textContent = `🚨 緊急警報：${ward.name} ${ward.patient} 發生緊急危象！`;
+      document.getElementById("ecgPatientLabel").textContent = `🚨 緊急警報：${ward.name} ${ward.patient}｜${DEVICES[patients[ward.id].dev].short}：${detectText(patients[ward.id], true)}`;
       document.getElementById("ecgAlertBadge").textContent = "CODE BLUE";
       document.getElementById("ecgAlertBadge").style.color = "#ef4444";
 
@@ -697,13 +739,8 @@
         randX = 240 + Math.random() * 800;
         randY = 220 + Math.random() * 60;
       } while (Math.hypot(randX - cart.x, randY - cart.y) < 70 && ++tries < 30);
-      const isPole = Math.random() > 0.5;
-      if (isPole) {
-        obstacles.push({ type: "pole", label: "點滴架", x: randX, y: randY, vx: 0, vy: 0, r: 8 });
-      } else {
-        obstacles.push(makePerson("訪客", randX, randY, Math.random() > 0.5 ? 0.6 : -0.6));
-      }
-      addLog(`➕ 走廊新增動態障礙物（${isPole ? "點滴架細桿" : "走動訪客"}），測試光達即時閃避。`, "info");
+      obstacles.push(makePerson("訪客", randX, randY, Math.random() > 0.5 ? 0.6 : -0.6));
+      addLog("➕ 走廊新增一位走動的訪客，測試光達即時閃避。", "info");
     }
 
     function resetSimulation() {
@@ -752,16 +789,8 @@
 
       // If clicked in main corridor, spawn an obstacle there
       if (clickY > 195 && clickY < 305 && clickX > 180 && clickX < 1090) {
-        obstacles.push({
-          type: "pole",
-          label: "臨時路障",
-          x: clickX,
-          y: clickY,
-          vx: 0,
-          vy: 0,
-          r: 9
-        });
-        addLog(`🚧 評審手動於走廊 (${Math.round(clickX)}, ${Math.round(clickY)}) 放置路障，觀察光達繞道！`, "warn");
+        obstacles.push(makePerson("訪客", clickX, Math.max(205, Math.min(295, clickY)), Math.random() > 0.5 ? 0.6 : -0.6));
+        addLog("➕ 在走廊加入一位行人，觀察光達避讓。", "info");
       }
     });
 
@@ -1476,17 +1505,34 @@
     }
 
     // ===== 病患模擬：每位病人有心率與血氧，會隨機預警／惡化／康復 =====
+    // 依病症配置不同的監測裝置：不是每位病人都會接心電圖（見研究說明「三、依病症配置監測裝置」）
+    // det：用哪一種警報確認時間（MODEL.T_DET）
+    const DEVICES = {
+      ECG:  { name: "心電監視器", short: "心電監視器", det: "ECG" },
+      OXRR: { name: "指夾血氧＋呼吸感測", short: "血氧＋呼吸感測", det: "OXI" },
+      OXBP: { name: "指夾血氧＋自動血壓計", short: "血氧＋血壓計", det: "OXI" },
+      BED:  { name: "非接觸床墊感測（不貼導線）", short: "床墊感測（不接觸）", det: "BED" }
+    };
+    // cond：cardiac 心臟／asthma 氣喘／allergy 過敏／general 一般內科
+    // params：這台裝置量得到、用來算預警分數的項目（hr 心率、spo2 血氧、rr 呼吸速率、sbp 收縮壓）
     const PATIENT_PROFILE = {
-      101: { hr: 78, spo2: 97, risk: 1.5 },
-      102: { hr: 84, spo2: 95, risk: 2 },
-      103: { hr: 72, spo2: 98, risk: 3 },   // 高風險心律
-      104: { hr: 90, spo2: 94, risk: 1.5 }, // 急性氣喘
-      105: { hr: 76, spo2: 98, risk: 2 },   // 藥物過敏史
-      106: { hr: 70, spo2: 97, risk: 1 },
-      107: { hr: 82, spo2: 96, risk: 2 },   // 心律不整
-      108: { hr: 74, spo2: 97, risk: 1.5 }, // 冠心症
-      109: { hr: 92, spo2: 95, risk: 1.5 }, // 氣喘
-      110: { hr: 78, spo2: 98, risk: 1.5 }  // 食物過敏
+      101: { cond: "cardiac", dev: "ECG",  params: ["hr", "spo2", "sbp"], hr: 78, spo2: 97, rr: 16, sbp: 124, risk: 1.5 }, // 術後監護：心電＋血氧＋血壓
+      102: { cond: "cardiac", dev: "ECG",  params: ["hr", "spo2"], hr: 84, spo2: 96, rr: 18, sbp: 112, risk: 2 },
+      103: { cond: "cardiac", dev: "ECG",  params: ["hr", "spo2"], hr: 72, spo2: 98, rr: 15, sbp: 126, risk: 3 },   // 高風險心律
+      104: { cond: "asthma",  dev: "OXRR", params: ["rr", "spo2", "hr"], hr: 88, spo2: 96, rr: 19, sbp: 120, risk: 1.5 }, // 急性氣喘
+      105: { cond: "allergy", dev: "OXBP", params: ["sbp", "spo2", "hr"], hr: 76, spo2: 98, rr: 16, sbp: 118, risk: 2 },  // 藥物過敏史
+      106: { cond: "general", dev: "BED",  params: ["hr", "rr"], hr: 70, spo2: 97, rr: 16, sbp: 130, risk: 1 },          // 一般內科：沒有接任何監視器
+      107: { cond: "cardiac", dev: "ECG",  params: ["hr", "spo2"], hr: 82, spo2: 96, rr: 17, sbp: 118, risk: 2 },   // 心律不整
+      108: { cond: "cardiac", dev: "ECG",  params: ["hr", "spo2"], hr: 74, spo2: 97, rr: 16, sbp: 128, risk: 1.5 }, // 冠心症
+      109: { cond: "asthma",  dev: "OXRR", params: ["rr", "spo2", "hr"], hr: 90, spo2: 96, rr: 20, sbp: 116, risk: 1.5 }, // 氣喘
+      110: { cond: "allergy", dev: "OXBP", params: ["sbp", "spo2", "hr"], hr: 78, spo2: 98, rr: 16, sbp: 116, risk: 1.5 }  // 食物過敏
+    };
+    // 各病症在「預警」與「危急」時生命徵象的走向（假設值；方向依臨床表現：氣喘看呼吸與血氧、過敏性休克看血壓、心臟驟停無脈搏）
+    const VITAL_TARGET = {
+      cardiac: { WARNING: { hr: 138, spo2: 93, rr: 22, sbp: 102 }, CRITICAL: { hr: 190, spo2: 70, rr: 4, sbp: 50 } },
+      general: { WARNING: { hr: 132, spo2: 93, rr: 24, sbp: 100 }, CRITICAL: { hr: 190, spo2: 70, rr: 4, sbp: 50 } },
+      asthma:  { WARNING: { hr: 116, spo2: 91, rr: 27, sbp: 126 }, CRITICAL: { hr: 142, spo2: 82, rr: 36, sbp: 130 } },
+      allergy: { WARNING: { hr: 118, spo2: 93, rr: 23, sbp: 96 },  CRITICAL: { hr: 140, spo2: 86, rr: 28, sbp: 72 } }
     };
     const STATE_TEXT = { STABLE: "穩定", WARNING: "預警", CRITICAL: "危急", TREATING: "急救中", RECOVERING: "恢復中" };
     const STATE_COLOR = { STABLE: "#34d399", RECOVERING: "#34d399", WARNING: "#f59e0b", CRITICAL: "#ef4444", TREATING: "#ef4444" };
@@ -1499,8 +1545,9 @@
       patients = {};
       for (const w of WARDS) {
         const pr = PATIENT_PROFILE[w.id];
-        patients[w.id] = { ward: w, baseHR: pr.hr, baseSpO2: pr.spo2, risk: pr.risk,
-          state: "STABLE", hr: pr.hr, spo2: pr.spo2, timer: 0, outcome: null, manual: false, treatFrames: 0 };
+        patients[w.id] = { ward: w, cond: pr.cond, dev: pr.dev, params: pr.params, risk: pr.risk,
+          base: { hr: pr.hr, spo2: pr.spo2, rr: pr.rr, sbp: pr.sbp },
+          state: "STABLE", hr: pr.hr, spo2: pr.spo2, rr: pr.rr, sbp: pr.sbp, timer: 0, outcome: null, manual: false, treatFrames: 0 };
       }
       nextEventIn = 600 + Math.random() * 600;
       const list = document.getElementById("patientList");
@@ -1508,7 +1555,7 @@
         list.innerHTML = WARDS.map(w => `
           <div class="patient-row">
             <span class="pr-ward">${w.id}</span>
-            <span class="pr-name">${w.patient}</span>
+            <span class="pr-name">${w.patient}<small class="pr-dev">📟 ${DEVICES[PATIENT_PROFILE[w.id].dev].short}</small></span>
             <span class="pr-vital" id="pv-${w.id}"></span>
             <span class="pr-badge" id="pb-${w.id}"></span>
           </div>`).join("");
@@ -1522,10 +1569,26 @@
       return ds.length === 0 || ds.some(d => d.state === "atBed" && d.ward === p.ward);  // 沒有醫師時視為到場
     }
 
+    // 只顯示這位病人身上裝置「量得到」的數值；心跳停止時心電圖顯示 VF，其他裝置則是訊號消失（—）
     function vitalText(p) {
-      const vf = p.ward.type === "CARDIAC" && (p.state === "CRITICAL" || p.state === "TREATING") && !doctorAtBed(p);
-      // N2＝NEWS2 心率＋血氧子分數；VF（無脈搏）時已是心跳停止，不適用預警評分
-      return `♥${vf ? "VF" : Math.round(p.hr)} SpO₂ ${Math.round(p.spo2)}% N2=${vf ? "—" : news2Partial(p.hr, p.spo2)}`;
+      const arrest = p.ward.type === "CARDIAC" && (p.state === "CRITICAL" || p.state === "TREATING") && !doctorAtBed(p);
+      const L = { hr: v => "♥" + v, spo2: v => "血氧" + v + "%", rr: v => "呼吸" + v, sbp: v => "血壓" + v };
+      const parts = p.params.map(k => {
+        if (arrest) return k === "hr" ? (p.dev === "ECG" ? "♥VF" : "♥—") : ({ spo2: "血氧—", rr: "呼吸—", sbp: "血壓—" })[k];
+        return L[k](Math.round(p[k]));
+      });
+      return parts.join(" ") + "｜分" + (arrest ? "—" : news2Partial(p));
+    }
+    // 這位病人的裝置「看到了什麼」才判定異常（用於警報文字）
+    function detectText(p, critical) {
+      if (critical) return ({ cardiac: "心電圖出現心室顫動（VF），已無有效心跳",
+        general: "床墊感測到心跳與呼吸訊號消失",
+        asthma: "呼吸速率 > 30 次/分、血氧 < 85%（呼吸窘迫）",
+        allergy: "收縮壓 < 90 mmHg、心率 > 130（過敏性休克）" })[p.cond];
+      return ({ cardiac: "心電圖心率持續上升、出現心律不整前兆",
+        general: "床墊感測到心率與呼吸速率持續上升",
+        asthma: "呼吸速率上升、血氧下降",
+        allergy: "血壓下降、心率上升" })[p.cond];
     }
 
     function renderPatients() {
@@ -1614,22 +1677,26 @@
             }
           } else p.treatFrames = 0;
         }
-        const cardiac = p.ward.type === "CARDIAC";
-        let tHR = p.baseHR, tSp = p.baseSpO2, k = 0.02, jit = 0.6;
-        if (p.state === "WARNING") { tHR = cardiac ? 138 : 116; tSp = cardiac ? 93 : 90; k = 0.01; jit = 3; }
+        let tg = p.base, k = 0.02, jit = 0.6;
+        if (p.state === "WARNING") { tg = VITAL_TARGET[p.cond].WARNING; k = 0.01; jit = 3; }
         else if (p.state === "CRITICAL" || p.state === "TREATING") {
-          tHR = cardiac ? 190 : 148; tSp = cardiac ? 78 : 76; k = 0.03; jit = 6;
+          tg = VITAL_TARGET[p.cond].CRITICAL; k = 0.03; jit = 6;
           if (doctorAtBed(p)) {   // 醫師到場診治：數值才開始好轉（完全回穩要等處置結束）
-            tHR = p.baseHR + (tHR - p.baseHR) * 0.35;
-            tSp = p.baseSpO2 + (tSp - p.baseSpO2) * 0.35;
+            const c = tg; tg = {};
+            for (const key in p.base) tg[key] = p.base[key] + (c[key] - p.base[key]) * 0.35;
             k = 0.015; jit = 2;
           }
         }
         else if (p.state === "RECOVERING") k = 0.012;
-        p.hr += (tHR - p.hr) * k + (Math.random() - 0.5) * jit;
-        p.spo2 += (tSp - p.spo2) * k + (Math.random() - 0.5) * jit * 0.15;
+        p.hr += (tg.hr - p.hr) * k + (Math.random() - 0.5) * jit;
+        p.spo2 += (tg.spo2 - p.spo2) * k + (Math.random() - 0.5) * jit * 0.15;
+        p.rr += (tg.rr - p.rr) * k + (Math.random() - 0.5) * jit * 0.25;
+        p.sbp += (tg.sbp - p.sbp) * k + (Math.random() - 0.5) * jit * 0.8;
         p.spo2 = Math.min(100, Math.max(60, p.spo2));
-        if (p.state === "RECOVERING" && Math.abs(p.hr - p.baseHR) < 3 && Math.abs(p.spo2 - p.baseSpO2) < 1) p.state = "STABLE";
+        p.rr = Math.min(60, Math.max(0, p.rr));
+        p.sbp = Math.min(220, Math.max(40, p.sbp));
+        if (p.state === "RECOVERING" && Math.abs(p.hr - p.base.hr) < 3 && Math.abs(p.spo2 - p.base.spo2) < 1
+            && Math.abs(p.rr - p.base.rr) < 2 && Math.abs(p.sbp - p.base.sbp) < 5) p.state = "STABLE";
         if (p.state === "WARNING" && !p.manual && --p.timer <= 0) resolveWarning(p);
       }
       maybeSpawnEvent();
@@ -1966,9 +2033,16 @@
             ctx.strokeRect(w.x - 33, w.y - 23, 66, 42);
             ctx.globalAlpha = 1;
           }
+          // 數值在床下（置中）；預警分數在床的右側，避免文字超出病房
+          const [vals, score] = vitalText(pt).split("｜");
           ctx.fillStyle = pc;
-          ctx.font = "bold 13px Microsoft JhengHei";
-          ctx.fillText(vitalText(pt), w.x - 44, w.y + 36);
+          ctx.textAlign = "center";
+          ctx.font = "bold 12px Microsoft JhengHei";
+          ctx.fillText(vals, w.x, w.y + 30);
+          ctx.textAlign = "left";
+          ctx.font = "bold 11px Microsoft JhengHei";
+          ctx.fillText("預警" + score, w.x + 32, w.y - 4);
+          ctx.textAlign = "start";
         }
 
         // 房內有誰、在做什麼
@@ -2115,6 +2189,8 @@
       ecgCtx.clearRect(0, 0, w, h);
 
       const isAbnormal = ["PRE_WARNING", "PRE_READY", "CODE_BLUE", "ARRIVED"].includes(simState);
+      const ap = activeWard && patients[activeWard.id];
+      const noEcg = isAbnormal && ap && ap.dev !== "ECG";   // 這位病人沒接心電圖：畫脈波／呼吸波形
       ecgCtx.strokeStyle = isAbnormal ? "#ef4444" : "#10b981";
       ecgCtx.lineWidth = 2;
       ecgCtx.beginPath();
@@ -2122,7 +2198,9 @@
       for (let x = 0; x < w; x++) {
         const t = (x + ecgPhase) * 0.08;
         let y = h / 2;
-        if (isAbnormal) {
+        if (noEcg) {
+          y += Math.sin(t * 0.9) * 14 + Math.sin(t * 2.2) * 3;
+        } else if (isAbnormal) {
           // Chaotic VT/VF arrhythmia waveform
           y += Math.sin(t * 2.7) * 16 + Math.cos(t * 5.1) * 7;
         } else {
@@ -2151,8 +2229,9 @@
     // 單次試驗：B、C 兩種情境實際跑模擬；A 以路徑模型估算（同一病房）
     function runTrial(cond, crowd, wardId, leadS) {
       const ward = WARDS.find(w => w.id === wardId);
+      const dev = PATIENT_PROFILE[wardId].dev, tDet = MODEL.T_DET[DEVICES[dev].det];   // 這位病人的裝置要多久才確認警報
       if (cond === "trad") {
-        return { cond, crowd, ward: wardId, t: baselineSeconds(ward), pathM: corridorPathM(ward) * 2,
+        return { cond, crowd, ward: wardId, dev, t: tDet + baselineSeconds(ward) + MODEL.T_DOCK, pathM: corridorPathM(ward) * 2,
                  minClrM: null, coll: null, stopS: null, docS: null, ok: true };
       }
       resetSimulation(); autoPatients = false;
@@ -2160,7 +2239,7 @@
       // 人工派車（現有智慧護理車做法）：車停在護理站，護理師發現異常→跑到護理站→在觸控螢幕設定目的地，車才出發
       let humanDelay = 0;
       if (cond === "manual") {
-        humanDelay = MODEL.T_ALERT + corridorPathM(ward) / MODEL.V_RUN + MODEL.T_SET;
+        humanDelay = tDet + MODEL.T_ALERT + corridorPathM(ward) / MODEL.V_RUN + MODEL.T_SET;
         const warm = 60 + Math.floor(Math.random() * 120);   // 讓走廊上的人先走動一下
         for (let f = 0; f < warm; f++) { updateSimulation(); battery = 80; }
       } else {
@@ -2173,7 +2252,10 @@
       const p = patients[wardId];
       let docF = null, f = 0;
       let preReadyS = null;   // D 情境：預警後車子到床邊待命花了幾秒（在心跳停止前就到 = 已待命）
-      if (cond === "warn") {
+      const warned = cond === "warn" && Math.random() < MODEL.P_WARN;
+      // C，以及 D 中沒被預警抓到的：要等監視器確認警報＋系統派車才出發
+      if (cond === "amr" || (cond === "warn" && !warned)) humanDelay = tDet + MODEL.T_DISPATCH;
+      if (warned) {
         triggerPreWarning(wardId, false);
         const lead = Math.round(leadS / secPerFrame());
         for (let k = 0; k < lead; k++) {
@@ -2202,9 +2284,12 @@
       const cartArrived = simState === "ARRIVED";   // 車子是否在時限內到床（在等醫師之前判定）
       while (docF === null && f < 8000) { updateSimulation(); f++; if (doctorAtBed(p)) docF = f; }
       const spf = secPerFrame();
-      return { cond, crowd, ward: wardId, t: humanDelay + arriveF * spf, pathM: path / MODEL.PX_PER_M,
+      // 已在床邊待命（預警成功且停止前就到）：進房、停妥、開艙都已完成，不再加 T_DOCK
+      const readyBefore = warned && preReadyS !== null && arriveF <= 1;
+      const dock = readyBefore ? 0 : MODEL.T_DOCK;
+      return { cond, crowd, ward: wardId, dev, t: humanDelay + arriveF * spf + dock, pathM: path / MODEL.PX_PER_M,
                minClrM: minClr / MODEL.PX_PER_M, coll, stopS: stops * spf,
-               docS: docF === null ? null : docF * spf, ok: cartArrived, preReadyS };
+               docS: docF === null ? null : humanDelay + docF * spf, ok: cartArrived, preReadyS, warned };
     }
 
     // ---- 統計 ----
@@ -2241,6 +2326,12 @@
       MODEL.T_ALERT = Math.max(0, parseFloat(document.getElementById("pTalert").value) || 0);
       MODEL.T_FETCH = Math.max(0, parseFloat(document.getElementById("pTfetch").value) || 0);
       MODEL.T_SET = Math.max(0, parseFloat(document.getElementById("pTset").value) || 0);
+      const nz = id => Math.max(0, parseFloat(document.getElementById(id).value) || 0);
+      MODEL.T_DET = { ECG: nz("pTdetEcg"), OXI: nz("pTdetOxi"), BED: nz("pTdetBed") };
+      MODEL.T_DISPATCH = Math.max(0, parseFloat(document.getElementById("pTdisp").value) || 0);
+      MODEL.T_DOCK = Math.max(0, parseFloat(document.getElementById("pTdock").value) || 0);
+      const pw = parseFloat(document.getElementById("pPwarn").value);
+      MODEL.P_WARN = Math.min(1, Math.max(0, isFinite(pw) ? pw / 100 : 0.6));
       return { n: Math.round(Math.min(100, Math.max(5, num("pN", 20)))),
                lead: Math.max(0, parseFloat(document.getElementById("pLead").value) || 0) };
     }
@@ -2340,13 +2431,17 @@
       const summary = `
         <p><b>H1（生命徵象直連自動派車 C vs 現行人工派車 B）</b>　${line(h1)}。${sig(h1) ? "三種人流下皆達統計顯著，支持 H1：免除人工操作確實縮短設備到床時間。" : "未在所有人流等級都達顯著，H1 僅部分成立。"}</p>
         <p><b>H2（再加上生理預警 ${lead} 秒提前量 D vs C）</b>　${line(h2)}。${sig(h2) ? "三種人流下皆達統計顯著，支持 H2。" : "未在所有人流等級都達顯著，H2 僅部分成立。"}</p>
-        <p><b>為什麼 D 幾乎是 0 秒？</b>　D 的計時從「心跳停止」那一刻開始，但車子在 ${lead} 秒前收到預警就已出發：${EXP_CROWDS.map(c => {
-          const r = S["warn" + c].rows, ready = r.filter(x => x.preReadyS !== null);
-          return `${c === 0 ? "空曠" : "+" + c} 有 ${Math.round(ready.length / r.length * 100)}% 的試驗在心跳停止前已在床邊待命${ready.length ? `（預警後平均 ${mean(ready.map(x => x.preReadyS)).toFixed(1)} 秒就位）` : ""}`;
-        }).join("；")}。所以停止發生時 AED 已在床邊。預警提前量是假設值（文獻指出多數病人在停止前 1–4 小時已有生命徵象異常 [2]），可在上方參數調小做敏感度分析。</p>
+        <p><b>D 的時間怎麼來？</b>　假設只有 ${Math.round(MODEL.P_WARN * 100)}% 的心跳停止事先被生理預警抓到。抓到的那些，車子在 ${lead} 秒前就出發、停止發生時已在床邊（時間接近 0）；沒抓到的就和 C 一樣，要等警報確認與派車。${EXP_CROWDS.map(c => {
+          const r = S["warn" + c].rows, w = r.filter(x => x.warned), ready = w.filter(x => x.preReadyS !== null);
+          return `${c === 0 ? "空曠" : "+" + c}：${w.length}/${r.length} 次有預警，其中 ${ready.length} 次在停止前已到床邊`;
+        }).join("；")}。預警偵測率與提前量都是假設值，可在上方參數調整做敏感度分析。</p>
+        <p><b>依監測裝置分組（C 情境，三種人流合併）</b>　${["ECG", "OXRR", "OXBP", "BED"].map(dv => {
+          const r = expRows.filter(x => x.cond === "amr" && x.dev === dv);
+          return r.length ? `${DEVICES[dv].short} ${mean(r.map(x => x.t)).toFixed(1)} 秒（n=${r.length}）` : "";
+        }).filter(Boolean).join("；")}。差異主要來自各裝置確認警報所需的時間：沒有接心電圖的病人，系統要等較久才能確定異常。</p>
         <p><b>H3（安全性，本系統 C、D）</b>　${EXP_CROWDS.length * AMRS.length * n} 次試驗中，人車接觸共 ${totalColl} 幀，最小人車淨距 ${minClr.toFixed(2)} m${fails ? `；另有 ${fails} 次在時限內未抵達（走廊堵塞）` : ""}。${totalColl === 0 ? "支持 H3。" : "H3 不成立：仍有接觸，需改進避障。"}</p>
         <p><b>參考：現行人工派車 B vs 傳統推車 A</b>　${line(ref)}。對照組 B（車子從護理站旁的充電座出發）人車接觸共 ${bColl} 幀。</p>
-        <p class="hint-text">註：A 為依假設參數的估算值；B 的人工延遲（發現→跑到護理站→設定目的地）為估算值，車輛行駛段為模擬實測；C、D 為模擬實測值。p 值為 Wilcoxon 符號等級檢定（雙尾、常態近似）。</p>`;
+        <p class="hint-text">註：所有情境都包含「裝置確認異常」（心電監視器 ${MODEL.T_DET.ECG} 秒、指夾血氧 ${MODEL.T_DET.OXI} 秒、床墊感測 ${MODEL.T_DET.BED} 秒）與「進房停到床邊 ${MODEL.T_DOCK} 秒」；C、D 另含「系統派車 ${MODEL.T_DISPATCH} 秒」。A 為依假設參數的估算值；B 的人工延遲（發現→跑到護理站→設定目的地）為估算值，車輛行駛段為模擬實測；C、D 的行駛段為模擬實測值。p 值為 Wilcoxon 符號等級檢定（雙尾、常態近似）。</p>`;
       document.getElementById("expSummary").innerHTML = summary;
       document.getElementById("reportResult").innerHTML = summary + document.getElementById("expTable").innerHTML;
     }
@@ -2395,12 +2490,12 @@
     }
 
     function exportCsv() {
-      const head = ["cond", "condition_name", "crowd_extra", "trial", "ward", "time_to_bed_s", "path_m", "min_clearance_m", "contact_frames", "stop_s", "doctor_arrival_s", "arrived", "prewarn_to_bedside_s"];
+      const head = ["cond", "condition_name", "crowd_extra", "trial", "ward", "time_to_bed_s", "path_m", "min_clearance_m", "contact_frames", "stop_s", "doctor_arrival_s", "arrived", "prewarn_to_bedside_s", "prewarned", "monitor"];
       const lines = [head.join(",")].concat(expRows.map(r => [r.cond, COND_NAME[r.cond], r.crowd, r.trial, r.ward,
         r.t.toFixed(2), r.pathM.toFixed(1), r.minClrM === null ? "" : r.minClrM.toFixed(3), r.coll === null ? "" : r.coll,
         r.stopS === null ? "" : r.stopS.toFixed(2), r.docS === null ? "" : r.docS.toFixed(2), r.ok,
-        r.preReadyS == null ? "" : r.preReadyS.toFixed(2)].join(",")));
-      lines.push("", `# params,V_cart=${MODEL.V_CART},V_run=${MODEL.V_RUN},V_push=${MODEL.V_PUSH},T_alert=${MODEL.T_ALERT},T_fetch=${MODEL.T_FETCH},px_per_m=${MODEL.PX_PER_M}`);
+        r.preReadyS == null ? "" : r.preReadyS.toFixed(2), r.warned == null ? "" : r.warned, r.dev || ""].join(",")));
+      lines.push("", `# params,V_cart=${MODEL.V_CART},V_run=${MODEL.V_RUN},V_push=${MODEL.V_PUSH},T_alert=${MODEL.T_ALERT},T_fetch=${MODEL.T_FETCH},T_set=${MODEL.T_SET},T_det_ecg=${MODEL.T_DET.ECG},T_det_oxi=${MODEL.T_DET.OXI},T_det_bed=${MODEL.T_DET.BED},T_dispatch=${MODEL.T_DISPATCH},T_dock=${MODEL.T_DOCK},P_warn=${MODEL.P_WARN},px_per_m=${MODEL.PX_PER_M}`);
       // 在 claude.ai 等不允許下載的環境，同時複製到剪貼簿（可貼到 Excel／Google 試算表）
       try {
         navigator.clipboard.writeText(lines.join("\n")).then(
