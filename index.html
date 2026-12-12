@@ -743,7 +743,9 @@
         randX = 240 + Math.random() * 800;
         randY = 220 + Math.random() * 60;
       } while (Math.hypot(randX - cart.x, randY - cart.y) < 70 && ++tries < 30);
-      obstacles.push(makePerson("訪客", randX, randY, Math.random() > 0.5 ? 0.6 : -0.6));
+      const np = makePerson("訪客", randX, randY, Math.random() > 0.5 ? 0.6 : -0.6);
+      np.passerby = true;   // 路過的人：在走廊來回走動，不進病房
+      obstacles.push(np);
       addLog("➕ 走廊新增一位走動的訪客，測試光達即時閃避。", "info");
     }
 
@@ -793,7 +795,9 @@
 
       // If clicked in main corridor, spawn an obstacle there
       if (clickY > 195 && clickY < 305 && clickX > 180 && clickX < 1090) {
-        obstacles.push(makePerson("訪客", clickX, Math.max(205, Math.min(295, clickY)), Math.random() > 0.5 ? 0.6 : -0.6));
+        const np = makePerson("訪客", clickX, Math.max(205, Math.min(295, clickY)), Math.random() > 0.5 ? 0.6 : -0.6);
+        np.passerby = true;
+        obstacles.push(np);
         addLog("➕ 在走廊加入一位行人，觀察光達避讓。", "info");
       }
     });
@@ -983,29 +987,40 @@
 
     // ===== 護理師／訪客的日常任務：有目的地走過去、辦事、再換下一件 =====
     // ward: 走進病房（人會進到房內，一段時間後才出來）；station: 走廊西端的護理站櫃檯；elevator: 走廊東端電梯（離開，之後有新訪客上來）
+    // dur：辦這件事要花的時間（秒，模擬時間）
     const ERRANDS = {
       nurse: [
-        { text: "查房量生命徵象", ward: true, dur: [420, 700] },
-        { text: "送藥", ward: true, dur: [300, 480] },
-        { text: "換點滴", ward: true, dur: [400, 640] },
-        { text: "回護理站寫紀錄", spot: "station", dur: [300, 480] }
+        { text: "查房量生命徵象", ward: true, dur: [60, 120] },
+        { text: "送藥", ward: true, dur: [30, 60] },
+        { text: "換點滴", ward: true, dur: [45, 90] },
+        { text: "回護理站寫紀錄", spot: "station", dur: [40, 80] }
       ],
       visitor: [
-        { text: "探視病人", ward: true, dur: [700, 1200] },
-        { text: "探視病人", ward: true, dur: [700, 1200] },
-        { text: "到護理站詢問", spot: "station", dur: [240, 400] },
-        { text: "搭電梯離開", spot: "elevator", dur: [500, 900] },
-        { text: "探視病人", ward: true, dur: [700, 1200] }
+        { text: "探視病人", ward: true, dur: [150, 360] },
+        { text: "探視病人", ward: true, dur: [150, 360] },
+        { text: "探視病人", ward: true, dur: [150, 360] },
+        { text: "到護理站詢問", spot: "station", dur: [15, 30] }
       ]
     };
+    // 訪客至少探視 2 次之後才可能搭電梯離開；離開一段時間後，下一位訪客從電梯上來
+    const LEAVE_ERRAND = { text: "搭電梯離開", spot: "elevator", dur: [90, 180] };
     const SPOT_X = { station: 216, elevator: CORR_MAX };
 
     // 該病房現在正有急救在進行（人不要在這時候走進去）
     const wardInEmergency = w => simState !== "IDLE" && simState !== "PATROL" && simState !== "TO_DOCK" && simState !== "CHARGING" && activeWard === w;
 
     function newErrand(o) {
-      const list = ERRANDS[o.label.includes("護理") ? "nurse" : "visitor"];
+      const isNurse = o.label.includes("護理");
+      if (o.passerby) {   // 路過的人：走到走廊另一處，到了再換下一個地點
+        return { text: "走動中", phase: "go", ward: null, spot: "walk", x: 250 + Math.random() * 800, t: 0 };
+      }
+      const list = ERRANDS[isNurse ? "nurse" : "visitor"];
       let tpl, ward = null;
+      if (!isNurse && (o.visits || 0) >= 2 && Math.random() < 0.4) {
+        o.visits = 0;
+        return { text: LEAVE_ERRAND.text, phase: "go", ward: null, spot: "elevator", x: SPOT_X.elevator,
+                 t: SEC(LEAVE_ERRAND.dur[0] + Math.random() * (LEAVE_ERRAND.dur[1] - LEAVE_ERRAND.dur[0])) };
+      }
       for (let k = 0; k < 8; k++) {
         tpl = list[Math.floor(Math.random() * list.length)];
         if (tpl.room) { ward = FACILITIES.find(f => f.id === tpl.room); break; }
@@ -1015,11 +1030,12 @@
         ward = null; tpl = null;
       }
       if (!tpl) { tpl = list.find(t => !t.ward && !t.room); ward = null; }
+      if (!isNurse && tpl.ward) o.visits = (o.visits || 0) + 1;
       return {
         text: tpl.text, phase: "go", ward, spot: tpl.spot || null,
         // 護理師站護理站上側、訪客站下側，避免擠在同一個位置
         x: ward ? ward.x : (tpl.spot === "station" && !o.label.includes("護理") ? 245 : SPOT_X[tpl.spot]),
-        t: tpl.dur[0] + Math.random() * (tpl.dur[1] - tpl.dur[0])
+        t: SEC(tpl.dur[0] + Math.random() * (tpl.dur[1] - tpl.dur[0]))
       };
     }
 
@@ -1038,6 +1054,7 @@
         const dx = er.x - o.x;
         if (er.ward && wardInEmergency(er.ward)) { o.errand = newErrand(o); return [0, y, vmax]; }
         if (Math.abs(dx) > 5) vx = Math.sign(dx) * o.speed;
+        else if (er.spot === "walk") { o.errand = newErrand(o); return [vx, y, vmax]; }
         else er.phase = er.ward ? "enter" : (er.spot === "elevator" ? "leave" : "stay");
       }
       if (er.phase === "enter") {
@@ -2077,7 +2094,7 @@
           ctx.fill();
           ctx.fillStyle = helping ? "#dbeafe" : (yielding ? "#d1fae5" : "#fef3c7");
           ctx.font = "13px Microsoft JhengHei";
-          ctx.fillText(helping ? obs.label + "：幫忙移點滴架" : (yielding ? obs.label + "：讓道中" : obs.label + (obs.errand ? "：" + (obs.errand.phase === "stay" ? "" : "去") + obs.errand.text : "")), obs.x - 14, obs.y - 15);
+          ctx.fillText(helping ? obs.label + "：幫忙移點滴架" : (yielding ? obs.label + "：讓道中" : obs.label + (obs.errand ? "：" + (obs.errand.phase === "stay" || obs.errand.spot === "walk" ? "" : "去") + obs.errand.text : "")), obs.x - 14, obs.y - 15);
 
         } else if (obs.type === "doctor") {
           // 醫師：白袍＋紅十字
