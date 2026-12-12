@@ -409,7 +409,7 @@
           <li><b>共同延遲（所有情境都計入）：</b>裝置確認異常並發警報（床邊生理監視器 10 秒、連續血氧 15 秒、穿戴式心電貼片 15 秒）、抵達後進房停到床邊並開艙（預設 5 秒）；自動派車另加系統判斷與傳送（預設 2 秒）。這些都是假設值，可在參數表調整。</li>
           <li><b>主要比較：</b>C vs B（驗證「免人工操作」的效益，H1）、D vs C（預警的額外效益，H2）；A 作為傳統基準。</li>
           <li><b>配對設計：</b>每個人流等級先產生同一組隨機病房序列，四種情境使用相同病房，以 Wilcoxon 符號等級檢定比較。</li>
-          <li><b>自變項：</b>情境、走廊人流（0／3／6 個額外行人）。<b>依變項：</b>設備到床時間、2 分鐘內到床比例、最小人車淨距、碰撞次數、停等時間、醫師到場時間。</li>
+          <li><b>自變項：</b>情境、走廊人流（0／3／6 個額外行人）。<b>依變項：</b>設備到床時間、2 分鐘內到床比例、最小人車淨距、碰撞次數、停等時間、醫師到場時間、醫師先到時等待 AED 的時間。</li>
           <li><b>接觸定義：</b>車子行進途中，與行人／醫師的外輪廓重疊超過 1 px（約 4 cm）的幀數（模擬會把人推回車身外並記錄一次）。</li>
           <li><b>行人配合度：</b>不是每個人都會配合——訪客約 75%、護理師約 95% 聽到廣播會靠邊讓道。不配合的人照常走自己的路，由車子避障繞行。</li>
           <li><b>換算：</b>地圖比例 25 px＝1 m；每一步模擬固定代表 0.06 秒。所有角色的速度以 m/s、所有等待／處置時間以秒設定，再統一換算成每步的位移與步數：護理車急救 1.0 m/s（3.6 km/h，市售醫院自走車上限 [12]）、巡邏 0.8 m/s；醫護急救跑步 2.22 m/s（8 km/h）；一般步行訪客約 1.3、護理師約 1.4 m/s（±10%，成人平均步速 1.2–1.4 m/s）；傳統推急救車 1.2 m/s；醫師床邊處置約 30 秒。</li>
@@ -429,6 +429,7 @@
           <li>車速：本研究依市售醫院自走車的最高速度，設定護理車急救時 1 m/s（3.6 km/h）[12]，比跑步的醫護人員慢；若要提高速度，需以原型車與安全規範驗證，可在對照實驗中調整做敏感度分析。</li>
           <li>監測裝置：氣喘病人只連續監測血氧與脈搏，呼吸速率仍靠定時量測 [7]；非接觸式監測（毫米波雷達、影像）在國內多用於隔離病房與長照場域，本研究未採用。</li>
           <li>「設備到床」不等於「完成電擊」，仍需醫護人員操作；本系統的目標是縮短前段的取車時間。</li>
+          <li>醫師急救移動速度 8 km/h 為假設值；目前查無醫護人員趕赴急救時移動速度的正式研究，成人快走約 1.7 m/s（6.2 km/h）。</li>
           <li>未來：加入電梯跨樓層、多台車協同調度、與醫院護理資訊系統（HIS）介接取得真實預警訊號。</li>
         </ul>
       </details>
@@ -1509,7 +1510,14 @@
       if (dist <= sp) {
         d.x = t.x; d.y = t.y; d.vx = 0; d.vy = 0; d.route.shift();
         if (d.route.length === 0) {
-          if (d.state === "going") { d.state = "atBed"; addLog(`👨‍⚕️ ${d.label}已抵達 ${d.ward.name} 床邊，開始診治。`, "success"); }
+          if (d.state === "going") {
+            d.state = "atBed";
+            const pt = patients[d.ward.id];
+            const aedHere = activeWard === d.ward && (simState === "ARRIVED" || simState === "PRE_READY");
+            if (pt && (pt.state === "CRITICAL" || pt.state === "TREATING") && !aedHere)
+              addLog(`👨‍⚕️ ${d.label}比護理車先到 ${d.ward.name}，先進行 CPR（胸外按壓），等待 AED 送達。`, "warn");
+            else addLog(`👨‍⚕️ ${d.label}已抵達 ${d.ward.name} 床邊，開始診治。`, "success");
+          }
           else d.state = "clinic";
         }
       } else {
@@ -2054,6 +2062,12 @@
             ctx.strokeRect(w.x - 33, w.y - 23, 66, 42);
             ctx.globalAlpha = 1;
           }
+          // 醫師已在床邊但 AED（護理車）還沒到：標示「CPR 中・等 AED」
+          const aedHere = activeWard === w && (simState === "ARRIVED" || simState === "PRE_READY");
+          if ((pt.state === "CRITICAL" || pt.state === "TREATING") && doctorAtBed(pt) && !aedHere) {
+            ctx.fillStyle = "#fbbf24"; ctx.font = "bold 11px Microsoft JhengHei";
+            ctx.fillText("CPR 中・等 AED", w.x - 28, w.y - 24);
+          }
           // 數值在床下（置中）；預警分數在床的右側，避免文字超出病房
           const [vals, score] = vitalText(pt).split("｜");
           ctx.fillStyle = pc;
@@ -2259,6 +2273,8 @@
       for (let i = 0; i < crowd; i++) spawnCorridorObstacle();
       // 人工派車（現有智慧護理車做法）：車停在護理站，護理師發現異常→跑到護理站→在觸控螢幕設定目的地，車才出發
       let humanDelay = 0;
+      // 醫師什麼時候被呼叫：B 由護理師確認後廣播呼叫（不必等她走到車旁設定），C、D 由系統自動呼叫
+      let docDelay = tDet + (cond === "manual" ? MODEL.T_ALERT : MODEL.T_DISPATCH);
       if (cond === "manual") {
         humanDelay = tDet + MODEL.T_ALERT + corridorPathM(ward) / MODEL.V_RUN + MODEL.T_SET;
         const warm = 60 + Math.floor(Math.random() * 120);   // 讓走廊上的人先走動一下
@@ -2276,6 +2292,7 @@
       const warned = cond === "warn" && Math.random() < MODEL.P_WARN;
       // C，以及 D 中沒被預警抓到的：要等監視器確認警報＋系統派車才出發
       if (cond === "amr" || (cond === "warn" && !warned)) humanDelay = tDet + MODEL.T_DISPATCH;
+      if (warned) docDelay = 0;   // 預警時醫師已經同時出發
       if (warned) {
         triggerPreWarning(wardId, false);
         const lead = Math.round(leadS / secPerFrame());
@@ -2310,7 +2327,9 @@
       const dock = readyBefore ? 0 : MODEL.T_DOCK;
       return { cond, crowd, ward: wardId, dev, t: humanDelay + arriveF * spf + dock, pathM: path / MODEL.PX_PER_M,
                minClrM: minClr / MODEL.PX_PER_M, coll, stopS: stops * spf,
-               docS: docF === null ? null : humanDelay + docF * spf, ok: cartArrived, preReadyS, warned };
+               docS: docF === null ? null : docDelay + docF * spf, ok: cartArrived, preReadyS, warned,
+               // 醫師先到床邊、手上沒有 AED，只能先做 CPR 等車子：等了幾秒（車子先到則為 0）
+               aedWaitS: docF === null ? null : Math.max(0, (humanDelay + arriveF * spf + dock) - (docDelay + docF * spf)) };
     }
 
     // ---- 統計 ----
@@ -2400,6 +2419,8 @@
         minClr: cond === "trad" ? null : Math.min(...num("minClrM")),
         stop: cond === "trad" ? null : mean(num("stopS")),
         doc: cond === "trad" || !num("docS").length ? null : mean(num("docS")),
+        aedWait: cond === "trad" || !num("aedWaitS").length ? null : mean(num("aedWaitS")),
+        docFirst: cond === "trad" || !num("aedWaitS").length ? null : num("aedWaitS").filter(v => v > 0).length / num("aedWaitS").length,
         fail: rows.filter(r => !r.ok).length
       };
     }
@@ -2410,13 +2431,13 @@
       const f1 = v => v === null ? "—" : v.toFixed(1), f2 = v => v === null ? "—" : v.toFixed(2);
 
       let html = `<table class="exp-table"><tr><th>走廊人流</th><th>情境</th><th>n</th><th>平均±SD (秒)</th><th>中位數</th><th>P90</th>
-        <th>2 分鐘內到床</th><th>接觸 (幀)</th><th>最小人車淨距 (m)</th><th>平均停等 (秒)</th><th>醫師到場 (秒)</th></tr>`;
+        <th>2 分鐘內到床</th><th>接觸 (幀)</th><th>最小人車淨距 (m)</th><th>平均停等 (秒)</th><th>醫師到場 (秒)</th><th>醫師先到比例</th><th>醫師等 AED (秒)</th></tr>`;
       for (const crowd of EXP_CROWDS) for (const c of CONDS) {
         const g = S[c + crowd];
         html += `<tr><td>${crowd === 0 ? "空曠" : "+" + crowd}</td><td style="color:${COND_COLOR[c]}">${COND_NAME[c]}</td><td>${g.rows.length}</td>
           <td>${g.m.toFixed(1)} ± ${g.s.toFixed(1)}</td><td>${g.med.toFixed(1)}</td><td>${g.p90.toFixed(1)}</td>
           <td>${(g.within2 * 100).toFixed(0)}%</td><td>${g.coll === null ? "—" : g.coll}</td><td>${f2(g.minClr)}</td>
-          <td>${f1(g.stop)}</td><td>${f1(g.doc)}</td></tr>`;
+          <td>${f1(g.stop)}</td><td>${f1(g.doc)}</td><td>${g.docFirst === null ? "—" : (g.docFirst * 100).toFixed(0) + "%"}</td><td>${f1(g.aedWait)}</td></tr>`;
       }
       html += `</table>`;
 
@@ -2460,6 +2481,13 @@
           const r = expRows.filter(x => x.cond === "amr" && x.dev === dv);
           return r.length ? `${DEVICES[dv].short} ${mean(r.map(x => x.t)).toFixed(1)} 秒（n=${r.length}）` : "";
         }).filter(Boolean).join("；")}。差異主要來自各裝置確認警報所需的時間（可在上方參數調整）。</p>
+        <p><b>醫師等待 AED 的時間</b>　醫院自走車比人走路慢（市售約 0.8–1 m/s [12]），所以醫師常比車子先到床邊。醫師先到可以先做 CPR，但沒有 AED 就不能電擊，因此重要的是「醫師空等 AED 多久」。${EXP_CROWDS.map(c => {
+          const b = S["manual" + c], a = S["amr" + c], d = S["warn" + c];
+          return `${c === 0 ? "空曠" : "+" + c}：B ${b.aedWait.toFixed(1)} 秒 → C ${a.aedWait.toFixed(1)} 秒 → D ${d.aedWait.toFixed(1)} 秒（醫師先到比例 B ${(b.docFirst * 100).toFixed(0)}%、C ${(a.docFirst * 100).toFixed(0)}%）`;
+        }).join("；")}。${(() => {
+          const ws = EXP_CROWDS.map(c => wilcoxon(S["amr" + c].rows.map(r => r.aedWaitS), S["manual" + c].rows.map(r => r.aedWaitS)));
+          return ws.every(w => w.p < 0.05) ? "C 與 B 的差異在三種人流下皆達統計顯著（Wilcoxon，p < 0.05）。" : "C 與 B 的差異並非在所有人流下都達統計顯著。";
+        })()}</p>
         <p><b>H3（安全性，本系統 C、D）</b>　${EXP_CROWDS.length * AMRS.length * n} 次試驗中，人車接觸共 ${totalColl} 幀，最小人車淨距 ${minClr.toFixed(2)} m${fails ? `；另有 ${fails} 次在時限內未抵達（走廊堵塞）` : ""}。${totalColl === 0 ? "支持 H3。" : "H3 不成立：仍有接觸，需改進避障。"}</p>
         <p><b>參考：現行人工派車 B vs 傳統推車 A</b>　${line(ref)}。對照組 B（車子從護理站旁的充電座出發）人車接觸共 ${bColl} 幀。</p>
         <p class="hint-text">註：所有情境都包含「裝置確認異常」（床邊生理監視器 ${MODEL.T_DET.ECG} 秒、連續血氧 ${MODEL.T_DET.OXI} 秒、穿戴式心電貼片 ${MODEL.T_DET.PATCH} 秒）與「進房停到床邊 ${MODEL.T_DOCK} 秒」；C、D 另含「系統派車 ${MODEL.T_DISPATCH} 秒」。A 為依假設參數的估算值；B 的人工延遲（發現→跑到護理站→設定目的地）為估算值，車輛行駛段為模擬實測；C、D 的行駛段為模擬實測值。p 值為 Wilcoxon 符號等級檢定（雙尾、常態近似）。</p>`;
@@ -2511,10 +2539,10 @@
     }
 
     function exportCsv() {
-      const head = ["cond", "condition_name", "crowd_extra", "trial", "ward", "time_to_bed_s", "path_m", "min_clearance_m", "contact_frames", "stop_s", "doctor_arrival_s", "arrived", "prewarn_to_bedside_s", "prewarned", "monitor"];
+      const head = ["cond", "condition_name", "crowd_extra", "trial", "ward", "time_to_bed_s", "path_m", "min_clearance_m", "contact_frames", "stop_s", "doctor_arrival_s", "doctor_wait_for_aed_s", "arrived", "prewarn_to_bedside_s", "prewarned", "monitor"];
       const lines = [head.join(",")].concat(expRows.map(r => [r.cond, COND_NAME[r.cond], r.crowd, r.trial, r.ward,
         r.t.toFixed(2), r.pathM.toFixed(1), r.minClrM === null ? "" : r.minClrM.toFixed(3), r.coll === null ? "" : r.coll,
-        r.stopS === null ? "" : r.stopS.toFixed(2), r.docS === null ? "" : r.docS.toFixed(2), r.ok,
+        r.stopS === null ? "" : r.stopS.toFixed(2), r.docS === null ? "" : r.docS.toFixed(2), r.aedWaitS == null ? "" : r.aedWaitS.toFixed(2), r.ok,
         r.preReadyS == null ? "" : r.preReadyS.toFixed(2), r.warned == null ? "" : r.warned, r.dev || ""].join(",")));
       lines.push("", `# params,V_cart=${MODEL.V_CART},V_run=${MODEL.V_RUN},V_push=${MODEL.V_PUSH},T_alert=${MODEL.T_ALERT},T_fetch=${MODEL.T_FETCH},T_set=${MODEL.T_SET},T_det_ecg=${MODEL.T_DET.ECG},T_det_oxi=${MODEL.T_DET.OXI},T_det_patch=${MODEL.T_DET.PATCH},T_dispatch=${MODEL.T_DISPATCH},T_dock=${MODEL.T_DOCK},P_warn=${MODEL.P_WARN},px_per_m=${MODEL.PX_PER_M}`);
       // 在 claude.ai 等不允許下載的環境，同時複製到剪貼簿（可貼到 Excel／Google 試算表）
