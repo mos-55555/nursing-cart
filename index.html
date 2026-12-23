@@ -4,18 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>搶跑黃金四分鐘｜智慧急救護理車調度與光達清道模擬系統</title>
-  <meta name="claude:search" content="住院病房樓層的智慧急救護理車模擬：床邊生命徵象異常時自動派車，車子以光達避障穿過走廊人群並廣播請人讓路。可點病房觸發急救、增加走廊人群、調整播放速度，並執行五種情境的對照實驗與統計檢定。深色控制台風格，含平面圖、病人監測面板與研究說明。" />
+  <meta name="claude:search" content="住院病房樓層的智慧急救護理車模擬：床邊生命徵象異常時自動派車，車子以光達避障穿過走廊人群並廣播請人讓路。可點病房觸發急救、增加走廊人群、調整播放速度，並執行五種情境的對照實驗與統計檢定。白底介面，含平面圖與病人監測面板。" />
   <style>
     :root {
-      --bg-dark: #0b1120;
-      --panel-bg: #111827;
-      --panel-border: #1f2937;
-      --text-main: #f3f4f6;
-      --text-muted: #9ca3af;
-      --accent-cyan: #06b6d4;
-      --accent-green: #10b981;
-      --accent-amber: #f59e0b;
-      --accent-red: #ef4444;
+      color-scheme: light;
+      --bg-dark: #ffffff;
+      --panel-bg: #ffffff;
+      --panel-border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #4b5563;
+      --accent-cyan: #0e7490;
+      --accent-green: #047857;
+      --accent-amber: #b45309;
+      --accent-red: #dc2626;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0;
         font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif; }
@@ -25,23 +26,23 @@
 
     /* ── 頁首 ── */
     header.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-                 padding: 14px clamp(12px, 3vw, 28px); background: #0f172a; border-bottom: 1px solid #1e293b; }
+                 padding: 14px clamp(12px, 3vw, 28px); background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
     .brand h1 { font-size: clamp(1.25rem, 2.6vw, 1.7rem); font-weight: 800; line-height: 1.15; }
     .brand p { color: var(--text-muted); font-size: 0.88rem; margin-top: 4px; }
 
     .status-pill { padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 0.88rem; display: flex; align-items: center; gap: 8px;
                    background: rgba(16,185,129,.15); color: var(--accent-green); border: 1px solid var(--accent-green); transition: all .3s ease; max-width: 100%; }
     .status-pill.prewarn { background: rgba(245,158,11,.2); color: var(--accent-amber); border-color: var(--accent-amber); animation: pulseAmber 1.2s infinite; }
-    .status-pill.codeblue { background: rgba(239,68,68,.25); color: #fca5a5; border-color: var(--accent-red); animation: pulseRed .8s infinite; }
+    .status-pill.codeblue { background: rgba(239,68,68,.18); color: #991b1b; border-color: var(--accent-red); animation: pulseRed .8s infinite; }
     @keyframes pulseRed { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.6); } 50% { box-shadow: 0 0 14px 4px rgba(239,68,68,.4); } }
     @keyframes pulseAmber { 0%,100% { box-shadow: 0 0 0 0 rgba(245,158,11,.5); } 50% { box-shadow: 0 0 12px 3px rgba(245,158,11,.3); } }
 
     /* ── 分頁 ── */
     nav.tabs { position: sticky; top: 0; z-index: 10; display: flex; gap: 4px; padding: 0 clamp(12px, 3vw, 28px);
-               background: #0b1120ee; backdrop-filter: blur(6px); border-bottom: 1px solid #1e293b; }
+               background: #ffffffee; backdrop-filter: blur(6px); border-bottom: 1px solid #e2e8f0; }
     nav.tabs a { color: var(--text-muted); text-decoration: none; font-weight: 700; padding: 12px 14px; min-height: 44px;
                  border-bottom: 3px solid transparent; white-space: nowrap; }
-    nav.tabs a[aria-current="page"] { color: #fff; border-bottom-color: var(--accent-cyan); }
+    nav.tabs a[aria-current="page"] { color: #0f172a; border-bottom-color: var(--accent-cyan); }
     nav.tabs a:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: -2px; }
 
     main { max-width: 1440px; margin: 0 auto; padding: 16px clamp(10px, 3vw, 28px) 32px; }
@@ -50,7 +51,7 @@
     .card { background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; padding: 14px;
             display: flex; flex-direction: column; gap: 12px; }
     .card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .card h2 { font-size: 1rem; font-weight: 700; color: #e2e8f0; }
+    .card h2 { font-size: 1rem; font-weight: 700; color: #1e293b; }
     .hint-text { font-size: 0.8rem; color: var(--text-muted); }
 
     /* ── 控制按鈕 ── */
@@ -66,20 +67,20 @@
     button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
     .btn-prewarn { background: #b45309; color: #fffbeb; }
     .btn-codeblue { background: #dc2626; color: #fff; }
-    .btn-shock { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
-    .btn-ghost, .btn-reset { background: #1f2937; color: #e5e7eb; border: 1px solid #334155; }
-    .btn-obstacle, .btn-battery { background: #1f2937; color: #e5e7eb; }
-    .speed-pick { display: inline-flex; align-items: center; gap: 6px; color: #cbd5e1; font-size: 0.88rem; margin-left: auto; }
-    .speed-pick select { background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 6px 8px; min-height: 40px; font-size: 16px; }
+    .btn-shock { background: #7f1d1d; color: #991b1b; border: 1px solid #dc2626; }
+    .btn-ghost, .btn-reset { background: #e2e8f0; color: #1e293b; border: 1px solid #cbd5e1; }
+    .btn-obstacle, .btn-battery { background: #e2e8f0; color: #1e293b; }
+    .speed-pick { display: inline-flex; align-items: center; gap: 6px; color: #334155; font-size: 0.88rem; margin-left: auto; }
+    .speed-pick select { background: #f8fafc; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; min-height: 40px; font-size: 16px; }
 
     /* ── 平面圖 ── */
-    .canvas-wrapper { position: relative; width: 100%; background: #090d16; border: 1px solid #1e293b; border-radius: 10px;
+    .canvas-wrapper { position: relative; width: 100%; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
                       overflow-x: auto; -webkit-overflow-scrolling: touch; }
     canvas#hospitalCanvas { width: 100%; min-width: 760px; height: auto; display: block; cursor: pointer; }
     .map-hint { font-size: 0.82rem; color: var(--text-muted); }
-    .map-hint b { color: #e2e8f0; }
+    .map-hint b { color: #1e293b; }
     .only-mobile { display: none; }
-    details.legend summary { cursor: pointer; font-size: 0.85rem; color: #cbd5e1; min-height: 32px; }
+    details.legend summary { cursor: pointer; font-size: 0.85rem; color: #334155; min-height: 32px; }
     .legend-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 14px; font-size: 0.8rem; color: var(--text-muted); padding-top: 6px; }
     .legend-item { display: flex; align-items: center; gap: 6px; }
     .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
@@ -90,76 +91,64 @@
     @media (max-width: 700px) { .panels { grid-template-columns: minmax(0, 1fr); } }
 
     .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .metric-box { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 10px; }
+    .metric-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; }
     .metric-label { font-size: 0.78rem; color: var(--text-muted); }
     .metric-value { font-size: 1.5rem; font-weight: 800; margin-top: 2px; color: var(--accent-cyan); }
     .metric-value.saved { color: var(--accent-green); }
     .metric-sub { font-size: 0.74rem; color: #64748b; margin-top: 2px; }
-    .battery-track { height: 10px; background: #1f2937; border-radius: 6px; overflow: hidden; margin-top: 6px; }
+    .battery-track { height: 10px; background: #e2e8f0; border-radius: 6px; overflow: hidden; margin-top: 6px; }
     .battery-fill { height: 100%; width: 100%; background: var(--accent-green); transition: width .2s, background .3s; }
 
     .patient-list { display: flex; flex-direction: column; gap: 5px; }
-    .patient-row { display: grid; grid-template-columns: 38px 1fr auto 64px; gap: 8px; align-items: center; background: #0f172a;
-                   border: 1px solid #1e293b; border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; }
-    .patient-row .pr-ward { font-weight: 700; color: #e2e8f0; }
+    .patient-row { display: grid; grid-template-columns: 38px 1fr auto 64px; gap: 8px; align-items: center; background: #f8fafc;
+                   border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; }
+    .patient-row .pr-ward { font-weight: 700; color: #1e293b; }
     .patient-row .pr-name { color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .patient-row .pr-dev { display: block; color: #67e8f9; font-size: 0.7rem; }
-    .patient-row .pr-vital { font-family: monospace; color: #e2e8f0; }
+    .patient-row .pr-dev { display: block; color: #0e7490; font-size: 0.7rem; }
+    .patient-row .pr-vital { font-family: monospace; color: #1e293b; }
     .patient-row .pr-badge { text-align: center; font-weight: 700; border-radius: 6px; padding: 2px 0; font-size: 0.74rem; }
     .auto-toggle { font-size: 0.82rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; cursor: pointer; min-height: 32px; }
     .auto-toggle input { width: 18px; height: 18px; }
 
     .compartment-list { display: flex; flex-direction: column; gap: 8px; }
-    .compartment { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 9px 12px; display: flex;
+    .compartment { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 12px; display: flex;
                    justify-content: space-between; align-items: center; gap: 8px; transition: all .3s ease; }
     .compartment.unlocked { background: rgba(16,185,129,.16); border-color: var(--accent-green); box-shadow: 0 0 12px rgba(16,185,129,.25); }
     .comp-title { font-size: 0.86rem; font-weight: 700; }
     .comp-desc { font-size: 0.76rem; color: var(--text-muted); }
-    .lock-badge { font-size: 0.76rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #1f2937; color: #9ca3af; white-space: nowrap; }
-    .compartment.unlocked .lock-badge { background: var(--accent-green); color: #022c22; }
+    .lock-badge { font-size: 0.76rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: #e2e8f0; color: #4b5563; white-space: nowrap; }
+    .compartment.unlocked .lock-badge { background: var(--accent-green); color: #fff; }
 
-    .ecg-box { background: #050a12; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 10px; }
+    .ecg-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; }
     .ecg-header { display: flex; justify-content: space-between; gap: 8px; font-size: 0.78rem; margin-bottom: 4px; }
     canvas#ecgCanvas { width: 100%; height: 54px; display: block; }
 
-    .log-box { background: #090d16; border: 1px solid #1e293b; border-radius: 8px; padding: 8px 10px; height: 190px; overflow-y: auto;
+    .log-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; height: 190px; overflow-y: auto;
                font-size: 0.8rem; display: flex; flex-direction: column; gap: 5px; }
-    .log-entry { line-height: 1.4; border-left: 2px solid #334155; padding-left: 8px; }
-    .log-entry.warn { border-left-color: var(--accent-amber); color: #fde68a; }
-    .log-entry.danger { border-left-color: var(--accent-red); color: #fecaca; }
-    .log-entry.success { border-left-color: var(--accent-green); color: #a7f3d0; }
+    .log-entry { line-height: 1.4; border-left: 2px solid #cbd5e1; padding-left: 8px; }
+    .log-entry.warn { border-left-color: var(--accent-amber); color: #92400e; }
+    .log-entry.danger { border-left-color: var(--accent-red); color: #991b1b; }
+    .log-entry.success { border-left-color: var(--accent-green); color: #065f46; }
     .log-time { color: #64748b; margin-right: 6px; font-family: monospace; }
 
     /* ── 對照實驗 ── */
     .exp-grid { display: grid; grid-template-columns: minmax(280px, 1fr) 2fr; gap: 16px; align-items: start; }
     @media (max-width: 1000px) { .exp-grid { grid-template-columns: minmax(0, 1fr); } }
     .param-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    .param-table th { text-align: left; color: #e2e8f0; padding: 6px 4px; border-bottom: 1px solid #334155; }
-    .param-table td { padding: 5px 4px; color: #cbd5e1; border-bottom: 1px solid #1e293b; }
-    .param-table input { width: 84px; background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 6px 8px; font-size: 16px; }
+    .param-table th { text-align: left; color: #1e293b; padding: 6px 4px; border-bottom: 1px solid #cbd5e1; }
+    .param-table td { padding: 5px 4px; color: #334155; border-bottom: 1px solid #e2e8f0; }
+    .param-table input { width: 84px; background: #f8fafc; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; font-size: 16px; }
     .exp-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
     .exp-actions button:disabled { opacity: .45; cursor: not-allowed; }
-    .exp-progress { margin-top: 8px; font-size: 13px; color: #94a3b8; }
-    #expChart { width: 100%; height: auto; background: #0b1220; border: 1px solid #1e293b; border-radius: 8px; }
+    .exp-progress { margin-top: 8px; font-size: 13px; color: #475569; }
+    #expChart { width: 100%; height: auto; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }
     .scroll { overflow-x: auto; }
     .exp-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 14px; }
-    .exp-table th, .exp-table td { padding: 6px 8px; border-bottom: 1px solid #1e293b; text-align: right; color: #cbd5e1; }
-    .exp-table th { color: #e2e8f0; background: #0f172a; }
+    .exp-table th, .exp-table td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; text-align: right; color: #334155; }
+    .exp-table th { color: #1e293b; background: #f8fafc; }
     .exp-table td:first-child, .exp-table th:first-child, .exp-table td:nth-child(2), .exp-table th:nth-child(2) { text-align: left; }
     #expTable .exp-table { min-width: 640px; }
-    .exp-summary { margin-top: 12px; font-size: 15px; line-height: 1.75; color: #e2e8f0; }
-
-    /* ── 研究說明 ── */
-    .report { max-width: 900px; }
-    .report details { border-top: 1px solid #1e293b; padding: 12px 2px; }
-    .judge-box { background: #0c1f2b; border: 1px solid #155e75; border-radius: 10px; padding: 12px 16px; margin-bottom: 12px; }
-    .judge-box p, .judge-box li { color: #e2e8f0; font-size: 15px; line-height: 1.8; }
-    .judge-box ol { padding-left: 22px; }
-    .report summary { cursor: pointer; font-weight: 700; color: #e2e8f0; font-size: 16px; min-height: 32px; }
-    .report p, .report li { color: #cbd5e1; font-size: 15px; line-height: 1.8; margin-top: 6px; }
-    .report ol, .report ul { padding-left: 22px; }
-    .report .refs li { font-size: 13px; overflow-wrap: anywhere; }
-    .report .todo { color: #fbbf24; border: 1px dashed #f59e0b; padding: 8px 10px; border-radius: 6px; }
+    .exp-summary { margin-top: 12px; font-size: 15px; line-height: 1.75; color: #1e293b; }
 
     @media (max-width: 700px) {
       body { font-size: 15px; }
@@ -171,6 +160,15 @@
       .speed-pick { margin-left: 0; }
       .only-mobile { display: inline; }
       .metric-value { font-size: 1.3rem; }
+    }
+    @media (min-width: 1000px) {
+      body { display: grid; grid-template-columns: 208px minmax(0, 1fr); grid-template-rows: auto 1fr; }
+      header.top { grid-column: 2; grid-row: 1; }
+      nav.tabs { grid-column: 1; grid-row: 1 / 3; flex-direction: column; align-self: start; height: 100vh; padding: 22px 14px; gap: 6px; border-bottom: 0; border-right: 1px solid #e2e8f0; background: #fff; }
+      nav.tabs a { border-bottom: 0; border-radius: 10px; }
+      nav.tabs a:hover { background: #f1f5f9; }
+      nav.tabs a[aria-current="page"] { background: #e0f2f7; color: #0e7490; }
+      main { grid-column: 2; grid-row: 2; width: 100%; }
     }
     @media (prefers-reduced-motion: reduce) { .status-pill { animation: none !important; } }
   </style>
@@ -189,7 +187,6 @@
   <nav class="tabs" aria-label="頁面">
     <a href="#sim" data-tab="sim">模擬展示</a>
     <a href="#exp" data-tab="exp">對照實驗</a>
-    <a href="#doc" data-tab="doc">研究說明</a>
   </nav>
 
   <main>
@@ -224,10 +221,10 @@
       <details class="legend">
         <summary>圖例</summary>
         <div class="legend-bar">
-          <div class="legend-item"><span class="dot" style="background:#06b6d4;"></span> 智慧急救護理車</div>
+          <div class="legend-item"><span class="dot" style="background:#0891b2;"></span> 智慧急救護理車</div>
           <div class="legend-item"><span class="dot" style="background:rgba(6,182,212,0.5);"></span> 光達掃描射線（紅線＝前方約 4 m 內有障礙）</div>
-          <div class="legend-item"><span class="dot" style="background:#10b981;"></span> 走廊清道光束</div>
-          <div class="legend-item"><span class="dot" style="background:#f59e0b;"></span> 走動人員（綠色＝聽到廣播靠邊讓道；約 1/4 訪客不理會）</div>
+          <div class="legend-item"><span class="dot" style="background:#059669;"></span> 走廊清道光束</div>
+          <div class="legend-item"><span class="dot" style="background:#d97706;"></span> 走動人員（綠色＝聽到廣播靠邊讓道；約 1/4 訪客不理會）</div>
         </div>
       </details>
     </div>
@@ -249,7 +246,7 @@
         </div>
         <div class="metric-box">
           <div class="metric-label" style="display:flex;justify-content:space-between;">
-            <span>護理車電量</span><span id="batteryText" style="font-weight:700;color:#e5e7eb;">100%</span>
+            <span>護理車電量</span><span id="batteryText" style="font-weight:700;color:#1e293b;">100%</span>
           </div>
           <div class="battery-track"><div class="battery-fill" id="batteryFill"></div></div>
           <div class="metric-sub" id="batteryState">低於 20% 自動返回充電座，充飽後繼續巡邏</div>
@@ -257,7 +254,7 @@
         <div class="ecg-box">
           <div class="ecg-header">
             <span id="ecgPatientLabel">中央生理監測：全病房心律穩定 (76 BPM)</span>
-            <span id="ecgAlertBadge" style="color:#10b981; font-weight:700;">NORMAL</span>
+            <span id="ecgAlertBadge" style="color:#047857; font-weight:700;">NORMAL</span>
           </div>
           <canvas id="ecgCanvas" width="360" height="54"></canvas>
         </div>
@@ -341,7 +338,7 @@
         </div>
         <div>
           <canvas id="expChart" width="640" height="280"></canvas>
-          <div class="hint-text" style="margin-top:4px;">長條＝平均到床時間，誤差線＝±1 標準差；紅色虛線＝2 分鐘（院內心跳停止建議的電擊時限，見文獻 [1]）</div>
+          <div class="hint-text" style="margin-top:4px;">長條＝平均到床時間，誤差線＝±1 標準差；紅色虛線＝2 分鐘（院內心跳停止建議的電擊時限，Chan 等，<i>N Engl J Med</i> 2008;358:9-17）</div>
         </div>
       </div>
       <div id="expTable" class="scroll"></div>
@@ -349,128 +346,6 @@
     </div>
   </section>
 
-  <!-- ===== 研究說明 ===== -->
-  <section id="tab-doc" class="tab" hidden>
-    <!-- ===== 研究說明（計畫書架構）===== -->
-    <div class="card report">
-      <div class="card-header"><h2>研究說明</h2><span class="hint-text">對應創意計畫書的章節架構</span></div>
-
-      <div class="judge-box">
-        <p><b>一分鐘看懂本作品</b></p>
-        <ol>
-          <li><b>病人身上的裝置發現異常</b>：依病症使用醫院現有的設備——心臟病人接床邊生理監視器、呼吸道病人夾連續血氧、過敏病人加自動血壓計；一般病房原本只靠護理師每隔數小時巡房量測，本作品建議加貼穿戴式心電貼片。</li>
-          <li><b>系統自動派車、派醫師</b>：不用護理師跑回護理站推車，也不用在車上按螢幕設定目的地。</li>
-          <li><b>護理車廣播清道、繞過行人到床邊</b>：到床後依病症自動打開 AED 或藥物艙。</li>
-        </ol>
-        <p><b>競賽類別：</b>智慧醫療——對應「智慧醫院解決方案」與「AI 與 IoT 應用」（生理監測裝置連網、自動派車）。<b>發想展品：</b>2026 台灣醫療科技展報導中的馬偕紀念醫院 AI 智慧護理車 [13]。</p>
-      </div>
-
-      <details open><summary>一、研究背景與問題</summary>
-        <p>院內心跳停止（In-hospital cardiac arrest, IHCA）中，<b>可電擊心律（VF／無脈搏 VT）每延遲一分鐘電擊，存活率就下降</b>。美國 369 家醫院、6,789 名病人的研究發現，30.1% 的病人電擊延遲超過 2 分鐘，延遲組出院存活率 22.2%，及時組 39.3% [1]。</p>
-        <p>延遲的常見原因之一是<b>急救車與 AED 放在護理站，需要有人跑回去推過來</b>；病房離護理站越遠、夜班人力越少，取車時間越長。另一方面，研究也發現多數病人在心跳停止前 1–4 小時已有生命徵象異常 [2]，代表「事前預警」有機會爭取時間。</p>
-        <p><b>現有方案的缺口：</b>國內已有醫院導入自走式護理車，例如臺師大電機系與馬偕醫院合作研發的「智慧護理車」，可依內建地圖自主導航，但需由<b>護理人員在觸控螢幕設定起訖點</b>才會出發，報導中也未提到與病人生理監視器連線 [6]。在急救情境下，這代表仍要先有人發現異常、走到車旁操作，車子才開始移動。</p>
-        <p><b>研究問題：</b>如果讓護理車<b>直接接收床邊生命徵象儀的數據</b>，由系統判斷異常並自動派車（不需護理師操作），能否縮短急救設備到床時間，同時在人來人往的走廊中安全行駛？</p>
-      </details>
-
-      <details><summary>二、研究目的與假設</summary>
-        <ol>
-          <li><b>H1</b>：生命徵象儀直連、自動派車（C）的設備到床時間，短於現行需護理師操作的人工派車（B）。</li>
-          <li><b>H2</b>：再結合生理預警（NEWS2 [3] 心率、血氧子分數）提前派車（D），可進一步縮短到床時間。</li>
-          <li><b>H3</b>：在不同走廊人流密度、且部分行人不配合的情況下，車輛與行人的接觸次數為 0。</li>
-        </ol>
-      </details>
-
-      <details><summary>三、系統架構與方法</summary>
-        <p><b>全自動流程（本作品的改良重點）：</b>床邊生命徵象儀 → Wi-Fi 傳送心率、血氧 → 中控計算 NEWS2 子分數並判斷「預警」或「急救（Code Blue）」→ <b>自動</b>指派護理車與值班醫師前往該床 → 車子沿途聲光清道、光達避障 → 抵達後依急救類型自動解鎖艙門。全程不需護理師操作護理車。</p>
-        <p><b>硬體原型：</b>ESP32 微控制器（內建 Wi-Fi，作為接收生理數據與導航的控制核心）、RPLidar 2D 光達（360° 掃描）、超音波近距離感測（安全停車）、差速馬達、伺服馬達電子鎖艙門、蜂鳴器與 LED 警示燈。本網頁為同一套控制邏輯的樓層尺度模擬。</p>
-        <p><b>局部避障：</b>每一刻取樣 ±100°、每 5° 一個候選方向，向前預測 140 px（約 5.6 m）內的行人位置（等速模型），以「離障礙物的淨距、與目標方向的偏差、轉向幅度」加權評分，選出最佳方向並依淨距降速。概念上屬於動態視窗法（DWA）[4] 與向量場直方圖（VFH）[5] 一類的取樣式局部規劃。</p>
-        <p><b>主動廣播清道：</b>護理車行進時以語音與畫面主動提醒「請靠邊讓路，請保持走道暢通」；行人不一定配合：不讓路的人由車子光達避障自行繞過；若被擋超過約 10 秒，系統再次廣播並通知護理站。</p>
-        <p><b>安全停車：</b>對應原型車的超音波近距感測，若下一步會碰到人就原地停住不前進。</p>
-        <p><b>依病症配置監測裝置：</b>不是每位病人都會接心電圖。一般病房的生命徵象通常是護理師<b>每隔數小時定時巡房量測</b>，兩次量測之間的變化難以即時掌握 [9]；國內醫院的做法是把量測值無線上傳到護理資訊系統 [14]，或對高風險病人改用連續監測，例如穿戴式心電貼片無線傳到護理站 [9][15]。本系統依病症使用這些<b>醫院已有的設備</b>，只看該裝置量得到的數值，並以 NEWS2 [3] 對應項目的子分數加總（畫面上的「分」）：</p>
-        <table class="exp-table" style="margin:6px 0;">
-          <tr><th>病症（病房）</th><th>監測裝置</th><th>看哪些數值</th><th>為什麼</th></tr>
-          <tr><td>心臟疾病、術後（101–103、107、108）</td><td>床邊生理監視器</td><td>心率與心律、血氧（術後加血壓）</td><td>致命心律（VF）只有心電圖能直接看到；可電擊心律越早電擊越好 [1]</td></tr>
-          <tr><td>氣喘（104、109）</td><td>連續血氧監測（指夾）</td><td>血氧、脈搏</td><td>氣喘惡化最直接的表現是缺氧；呼吸速率雖然也很重要 [7]，但病房多半由護理師定時數，沒有連續監測</td></tr>
-          <tr><td>過敏史（105、110）</td><td>連續血氧＋自動血壓計</td><td>收縮壓、血氧、脈搏</td><td>過敏性休克的診斷依據是血壓下降（收縮壓 &lt; 90 mmHg 或比平常下降 &gt; 30%）與缺氧 [8]</td></tr>
-          <tr><td>一般內科（106）</td><td>穿戴式心電貼片（本作品建議加裝）</td><td>心率與心律</td><td>一般病房原本沒有連續監測；國泰醫院心臟科病房、臺北榮總與三軍總醫院已使用可無線傳到護理站的心電貼片 [9][15]</td></tr>
-        </table>
-        <p><b>四種裝置都是國內醫院已在使用的設備：</b>床邊生理監視器與連續血氧是加護病房、心臟科與術後病房的常規設備；自動量測的血壓、血氧數值可無線上傳到護理資訊系統（例如成大醫院 [14]）；穿戴式心電貼片已用於國泰醫院心臟科病房，臺北榮總與三軍總醫院也有研發 [9][15]。本研究不使用國內尚未普及的監測方式。</p>
-        <p><b>警報確認時間：</b>裝置不會一看到異常就立刻報警，要持續數秒以排除雜訊誤報。血氧警報的延遲常設定在 10–15 秒 [10]；心電圖判讀 VF 較直接，設 10 秒；心電貼片多一段無線傳輸，設 15 秒。這些都可在對照實驗中調整。</p>
-        <p><b>生理預警：</b>分數升高時提前派車與醫師至床邊待命。同時有多位病人惡化時，值班室依序加派醫師（最多 4 位），護理車依序支援。</p>
-        <p><b>到點作業：</b>依急救類型自動解鎖對應艙門（心臟驟停→AED；過敏性休克→腎上腺素與插管組）。</p>
-      </details>
-
-      <details><summary>四、實驗設計</summary>
-        <ul>
-          <li><b>情境：</b>
-            (A) 傳統推車：監視器警報後，護理師跑回護理站取車再推回床邊，以路徑長÷速度＋固定作業時間估算。
-            (B) 自走車・人工派車（現行智慧護理車做法 [6]）：車停在護理站，護理師發現異常→跑到護理站→在觸控螢幕設定目的地，車才出發；人工延遲以模型估算，行駛段實際模擬。
-            (C) 生命徵象直連・自動派車（本作品）：車平時在走廊巡邏，監視器確認異常、系統派車後自動出發。
-            (D) C＋生理預警搶跑：只有一部分心跳停止會事先被預警抓到（偵測率可調）；抓到的預警時先行出發，沒抓到的與 C 相同。
-            (E) 不用車，護理師拿 AED 跑過去：回應「為什麼不直接叫人拿 AED 跑過去」。採對護理師最有利的假設：來回都以跑步速度計算、拿 AED 5 秒、不計進房時間。</li>
-          <li><b>共同延遲（所有情境都計入）：</b>裝置確認異常並發警報（床邊生理監視器 10 秒、連續血氧 15 秒、穿戴式心電貼片 15 秒）、抵達後進房停到床邊並開艙（預設 5 秒）；自動派車另加系統判斷與傳送（預設 2 秒）。這些都是假設值，可在參數表調整。</li>
-          <li><b>主要比較：</b>C vs B（驗證「免人工操作」的效益，H1）、D vs C（預警的額外效益，H2）；C vs E（與「護理師直接拿 AED 跑過去」相比）；A 作為傳統基準。</li>
-          <li><b>配對設計：</b>每個人流等級先產生同一組隨機病房序列，五種情境使用相同病房，以 Wilcoxon 符號等級檢定比較。</li>
-          <li><b>自變項：</b>情境、走廊人流（0／3／6 個額外行人）。<b>依變項：</b>設備到床時間、2 分鐘內到床比例、最小人車淨距、碰撞次數、停等時間、醫師到場時間、醫師先到時等待 AED 的時間。</li>
-          <li><b>接觸定義：</b>車子行進途中，與行人／醫師的外輪廓重疊超過 1 px（約 4 cm）的幀數（模擬會把人推回車身外並記錄一次）。</li>
-          <li><b>行人配合度：</b>不是每個人都會配合——訪客約 75%、護理師約 95% 聽到廣播會靠邊讓道。不配合的人照常走自己的路，由車子避障繞行。</li>
-          <li><b>換算：</b>地圖比例 25 px＝1 m；每一步模擬固定代表 0.06 秒。所有角色的速度以 m/s、所有等待／處置時間以秒設定，再統一換算成每步的位移與步數：護理車緊急模式 1.5 m/s（5.4 km/h；市售醫院自走車一般約 1 m/s [12]）、巡邏 0.8 m/s；醫護急救跑步 2.22 m/s（8 km/h）；一般步行訪客約 1.3、護理師約 1.4 m/s（±10%，成人平均步速 1.2–1.4 m/s）；傳統推急救車 1.2 m/s；醫師床邊處置約 30 秒。</li>
-        </ul>
-      </details>
-
-      <details><summary>五、結果</summary>
-        <div id="reportResult"><p class="hint-text">到「對照實驗」分頁執行實驗後，這裡會自動填入結果摘要。</p></div>
-      </details>
-
-      <details><summary>六、研究限制與未來工作</summary>
-        <ul>
-          <li>本結果為<b>模擬</b>，傳統模式的時間是以假設參數估算，並非實測；下一步應在實際病房走廊以碼表實測傳統取車時間與原型車行駛時間。</li>
-          <li>行人速度與配合度為依常見數值設定的假設；真實環境中的人流行為（推輪椅、病床移動、成群行走）更複雜。</li>
-          <li>每位病人只用到 NEWS2 六項參數中裝置量得到的 2–3 項；體溫、意識狀態與是否使用氧氣無法由這些裝置連續取得 [3]。病人生命徵象為程式產生，非真實病歷資料。</li>
-          <li>預警不可能抓到每一次惡化：NEWS2 預測 24 小時內院內心跳停止的鑑別力僅屬中等或偏差 [11]；本研究預警偵測率預設 60%，參考「約 59% 病人在心跳停止前 1–4 小時已有生命徵象異常」[2]。</li>
-          <li>車速：市售醫院自走車一般最高約 1 m/s（3.6 km/h）[12]。本作品建議急救時啟動「緊急模式」，配合廣播清道把速度提高到 1.5 m/s（5.4 km/h），仍比跑步的醫護人員慢；此速度為假設值，需以原型車與安全規範驗證。敏感度分析：車速 1.0、1.5、2.0 m/s 時，C 的平均到床時間約 34、30、28 秒，車速加倍只縮短約 6 秒，因為大部分時間花在警報確認、派車與進房，而不是行駛。</li>
-          <li>監測裝置：氣喘病人只連續監測血氧與脈搏，呼吸速率仍靠定時量測 [7]；非接觸式監測（毫米波雷達、影像）在國內多用於隔離病房與長照場域，本研究未採用。</li>
-          <li>「設備到床」不等於「完成電擊」，仍需醫護人員操作；本系統的目標是縮短前段的取車時間。</li>
-          <li>醫師急救移動速度 8 km/h 為假設值；目前查無醫護人員趕赴急救時移動速度的正式研究，成人快走約 1.7 m/s（6.2 km/h）。</li>
-          <li>未來：加入電梯跨樓層、多台車協同調度、與醫院護理資訊系統（HIS）介接取得真實預警訊號。</li>
-        </ul>
-      </details>
-
-      <details><summary>七、與台灣醫療科技展展出項目的連結</summary>
-        <p><b>發想起點：</b>臺師大電機系王偉彥教授團隊與馬偕醫院合作的「智慧護理車」[6]——在既有護理工作車加裝智慧移動底盤，可依地圖自主導航，護理人員以觸控螢幕設定起訖點，並以語音輸入護理紀錄。</p>
-        <table class="exp-table" style="margin-top:6px;">
-          <tr><th>比較項目</th><th>現有智慧護理車 [6]</th><th>本作品</th></tr>
-          <tr><td>如何出發</td><td>護理人員在觸控螢幕設定起訖點</td><td>床邊生命徵象儀判定異常後<b>自動派車</b></td></tr>
-          <tr><td>與生理監視器連線</td><td>報導中未提及</td><td>依病症接收床邊生理監視器、連續血氧、自動血壓計或穿戴式心電貼片的數據，計算 NEWS2 子分數</td></tr>
-          <tr><td>預警</td><td>報導提及未來將加入「異常偵測」</td><td>預警時即提前出發到床邊待命</td></tr>
-          <tr><td>急救情境</td><td>報導中未提及</td><td>聲光清道、行人讓道、到點自動解鎖 AED／藥物艙</td></tr>
-          <tr><td>人員協同</td><td>—</td><td>同時派遣值班醫師；多床同時出事時依序加派</td></tr>
-        </table>
-        <p><b>與展覽的連結：</b>民報 2026 年 12 月 6 日的「醫療科技展」系列報導，在介紹 2026 台灣醫療科技展的 AI 智慧醫療成果時，提到馬偕紀念醫院結合 AI 智慧護理車、語音紀錄與護理交班系統，智慧護理車能自動跟隨護理人員 [13]。報導中同樣沒有提到與生理監視器連線，這正是本作品要補上的部分。</p>
-        <p class="todo">【建議補強】報導沒有寫出展位編號。若能取得主辦單位展商名錄或展場照片，可附在計畫書中作為「以展出項目發想」的佐證。</p>
-      </details>
-
-      <details><summary>參考文獻</summary>
-        <ol class="refs">
-          <li>Chan PS, Krumholz HM, Nichol G, Nallamothu BK. Delayed time to defibrillation after in-hospital cardiac arrest. <i>N Engl J Med</i>. 2008;358(1):9-17. doi:10.1056/NEJMoa0706467</li>
-          <li>Andersen LW, Kim WY, Chase M, et al. The prevalence and significance of abnormal vital signs prior to in-hospital cardiac arrest. <i>Resuscitation</i>. 2016;98:112-117.</li>
-          <li>Royal College of Physicians. <i>National Early Warning Score (NEWS) 2: Standardising the assessment of acute-illness severity in the NHS</i>. London: RCP; 2017.</li>
-          <li>Fox D, Burgard W, Thrun S. The dynamic window approach to collision avoidance. <i>IEEE Robotics &amp; Automation Magazine</i>. 1997;4(1):23-33.</li>
-          <li>Borenstein J, Koren Y. The vector field histogram—fast obstacle avoidance for mobile robots. <i>IEEE Trans Robot Autom</i>. 1991;7(3):278-288.</li>
-          <li>國立臺灣師範大學公共事務中心。臺師大電機系王偉彥攜手馬偕醫院研發「智慧護理車」打造人本AI照護新未來。臺師大研究亮點網。https://rh.acad.ntnu.edu.tw/tw/article/content/376</li>
-          <li>Cretikos MA, Bellomo R, Hillman K, et al. Respiratory rate: the neglected vital sign. <i>Med J Aust</i>. 2008;188(11):657-659.</li>
-          <li>Cardona V, Ansotegui IJ, Ebisawa M, et al. World Allergy Organization anaphylaxis guidance 2020. <i>World Allergy Organ J</i>. 2020;13(10):100472. doi:10.1016/j.waojou.2020.100472</li>
-          <li>丁彥伶。半夜上廁所最危險嗎？國泰24小時雲端守護心臟病房 連續監測即時警示。TVBS 健康2.0。2026-10-16。https://health.tvbs.com.tw/medical/366737</li>
-          <li>Alarms, oxygen saturations, and SpO2 averaging time in the NICU. <i>J Neonatal Perinatal Med</i>. 2016. PMID: 27834782. doi:10.3233/NPM-16162</li>
-          <li>The predictive power of the National Early Warning Score (NEWS) 2, as compared to NEWS, among patients assessed by a Rapid response team: a prospective multi-centre trial. <i>Resuscitation Plus</i>. 2022. PMCID: PMC8718668.</li>
-          <li>Panasonic. Autonomous delivery robot HOSPI（規格：最高速度 1 m/s）. Panasonic Newsroom, 2019. https://news.panasonic.com/global/stories/2019/69861.html</li>
-          <li>鄒尚謙。醫療科技展1》AI幫醫護減壓 護理紀錄省75%時間、機器人每日搬運200趟。民報。2026-12-06。https://www.peoplenews.tw/articles/healthcare/71733</li>
-          <li>陳美君。生理資訊自動上傳。國立成功大學醫學院附設醫院 智慧醫院。https://smarthospital.hosp.ncku.edu.tw/p/16-1109-261168.php?Lang=en</li>
-          <li>楊雅棠。新型貼片心電圖 AI穿戴防猝死。聯合報／元氣網。2020-11-27。https://health.udn.com/health/story/5977/5046763</li>
-        </ol>
-      </details>
-    </div>
-  </section>
   </main>
 
   <script>
@@ -679,7 +554,7 @@
       const pw = patients[ward.id];
       document.getElementById("ecgPatientLabel").textContent = `生理預警：${ward.name} ${ward.patient}｜${DEVICES[pw.dev].short}：${detectText(pw, false)}`;
       document.getElementById("ecgAlertBadge").textContent = "預警";
-      document.getElementById("ecgAlertBadge").style.color = "#f59e0b";
+      document.getElementById("ecgAlertBadge").style.color = "#b45309";
 
       addLog(`⚡ ${ward.name} 的${DEVICES[pw.dev].short}偵測到${detectText(pw, false)}（預警分數 ${news2Partial(pw)}），系統不等按鈴「提前派車搶跑」進房待命！`, "warn");
     }
@@ -735,7 +610,7 @@
       updateStatusUI("CODE_BLUE", `🚨 CODE BLUE 緊急出動：前往 ${ward.name}（走廊聲光清道啟動）`);
       document.getElementById("ecgPatientLabel").textContent = `🚨 緊急警報：${ward.name} ${ward.patient}｜${DEVICES[patients[ward.id].dev].short}：${detectText(patients[ward.id], true)}`;
       document.getElementById("ecgAlertBadge").textContent = "CODE BLUE";
-      document.getElementById("ecgAlertBadge").style.color = "#ef4444";
+      document.getElementById("ecgAlertBadge").style.color = "#dc2626";
 
       addLog(`🚨 觸發 ${ward.name} Code Blue！同步點亮走廊綠色清道光束並鎖定最短避障路徑。`, "danger");
     }
@@ -774,7 +649,7 @@
       document.getElementById("efficiencyText").textContent = "等待任務觸發以計算效益";
       document.getElementById("ecgPatientLabel").textContent = "中央生理監測：全病房心律穩定 (76 BPM)";
       document.getElementById("ecgAlertBadge").textContent = "NORMAL";
-      document.getElementById("ecgAlertBadge").style.color = "#10b981";
+      document.getElementById("ecgAlertBadge").style.color = "#047857";
       document.getElementById("logBox").innerHTML = "";
       addLog("系統初始化完成。可點擊上方按鈕或直接點擊地圖病房模擬急救。", "info");
     }
@@ -1547,7 +1422,7 @@
     }
 
     // ===== 病患模擬：每位病人有心率與血氧，會隨機預警／惡化／康復 =====
-    // 依病症配置不同的監測裝置：不是每位病人都會接心電圖（見研究說明「三、依病症配置監測裝置」）
+    // 依病症配置不同的監測裝置：不是每位病人都會接心電圖
     // det：用哪一種警報確認時間（MODEL.T_DET）
     const DEVICES = {
       ECG:   { name: "床邊生理監視器（心電圖）", short: "床邊生理監視器", det: "ECG" },
@@ -1577,7 +1452,7 @@
       allergy: { WARNING: { hr: 118, spo2: 93, rr: 23, sbp: 96 },  CRITICAL: { hr: 140, spo2: 86, rr: 28, sbp: 72 } }
     };
     const STATE_TEXT = { STABLE: "穩定", WARNING: "預警", CRITICAL: "危急", TREATING: "急救中", RECOVERING: "恢復中" };
-    const STATE_COLOR = { STABLE: "#34d399", RECOVERING: "#34d399", WARNING: "#f59e0b", CRITICAL: "#ef4444", TREATING: "#ef4444" };
+    const STATE_COLOR = { STABLE: "#047857", RECOVERING: "#047857", WARNING: "#b45309", CRITICAL: "#dc2626", TREATING: "#dc2626" };
     let patients = {};
     let autoPatients = true;
     let nextEventIn = 900;
@@ -1639,7 +1514,7 @@
         document.getElementById(`pv-${p.ward.id}`).textContent = vitalText(p);
         const b = document.getElementById(`pb-${p.ward.id}`);
         b.textContent = STATE_TEXT[p.state];
-        b.style.background = STATE_COLOR[p.state] + "33";
+        b.style.background = STATE_COLOR[p.state] + "1a";
         b.style.color = STATE_COLOR[p.state];
       }
     }
@@ -1752,7 +1627,7 @@
       document.getElementById("batteryText").textContent = pct + "%";
       const fill = document.getElementById("batteryFill");
       fill.style.width = battery + "%";
-      fill.style.background = battery < 20 ? "#ef4444" : (battery < 50 ? "#f59e0b" : "#10b981");
+      fill.style.background = battery < 20 ? "#dc2626" : (battery < 50 ? "#d97706" : "#059669");
       const st = { CHARGING: "🔌 充電中…", TO_DOCK: "⚠️ 電量低，正返回充電座", PATROL: "🛡️ 巡邏中（低於 20% 自動回充）" }[simState];
       document.getElementById("batteryState").textContent = st || "低於 20% 自動返回充電座，充飽後繼續巡邏";
     }
@@ -1820,7 +1695,7 @@
       updateStatusUI("PATROL", "🛡️ 任務完成，走廊巡邏中（光達避障）");
       document.getElementById("ecgPatientLabel").textContent = "中央生理監測：全病房心律穩定 (76 BPM)";
       document.getElementById("ecgAlertBadge").textContent = "NORMAL";
-      document.getElementById("ecgAlertBadge").style.color = "#10b981";
+      document.getElementById("ecgAlertBadge").style.color = "#047857";
       addLog("🛡️ 任務結束，艙門重新上鎖，護理車回到走廊巡邏待命。", "info");
     }
 
@@ -1911,7 +1786,7 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       // Background Grid
-      ctx.strokeStyle = "#111827";
+      ctx.strokeStyle = "#f1f5f9";
       ctx.lineWidth = 1;
       for (let x = 0; x < canvas.width; x += 25) {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
@@ -1921,15 +1796,15 @@
       }
 
       // Main Corridor Floor
-      ctx.fillStyle = "#162032";
+      ctx.fillStyle = "#eef2f7";
       ctx.fillRect(60, 185, CORR_END - 60, 130);
-      ctx.strokeStyle = "#334155";
+      ctx.strokeStyle = "#cbd5e1";
       ctx.lineWidth = 2;
       ctx.strokeRect(60, 185, CORR_END - 60, 130);
 
       // Corridor Center Dashed Line
       ctx.setLineDash([12, 10]);
-      ctx.strokeStyle = "#283548";
+      ctx.strokeStyle = "#cbd5e1";
       ctx.beginPath();
       ctx.moveTo(75, 250);
       ctx.lineTo(CORR_END - 15, 250);
@@ -1937,21 +1812,21 @@
       ctx.setLineDash([]);
 
       // 走廊東端：電梯廳（兩部電梯）
-      ctx.fillStyle = "#1e293b"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.5;
+      ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.5;
       ctx.fillRect(CORR_END, 205, 30, 90); ctx.strokeRect(CORR_END, 205, 30, 90);
-      ctx.fillStyle = "#475569";
+      ctx.fillStyle = "#94a3b8";
       ctx.fillRect(CORR_END + 4, 211, 10, 36); ctx.fillRect(CORR_END + 16, 211, 10, 36);
       ctx.fillRect(CORR_END + 4, 253, 10, 36); ctx.fillRect(CORR_END + 16, 253, 10, 36);
-      ctx.fillStyle = "#94a3b8"; ctx.font = "13px Microsoft JhengHei";
+      ctx.fillStyle = "#475569"; ctx.font = "13px Microsoft JhengHei";
       ctx.fillText("電梯", CORR_END + 3, 200);
 
       // 病房以外的功能空間（目前沒有）
       for (const f of FACILITIES) {
         const bx = f.x - 65, by = f.side === "top" ? 45 : 315;
-        ctx.fillStyle = "#131c2e"; ctx.fillRect(bx, by, 130, 140);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(bx, by, 130, 140);
         ctx.strokeStyle = f.color; ctx.globalAlpha = 0.7; ctx.lineWidth = 1.5; ctx.strokeRect(bx, by, 130, 140); ctx.globalAlpha = 1;
-        ctx.fillStyle = "#162032"; ctx.fillRect(f.x - 24, f.doorY - 3, 48, 6);       // 門
-        ctx.fillStyle = "#1e293b"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1;
+        ctx.fillStyle = "#eef2f7"; ctx.fillRect(f.x - 24, f.doorY - 3, 48, 6);       // 門
+        ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1;
         const cy = by + 70;
         if (f.id === "treat") {            // 治療床＋推車
           ctx.fillRect(f.x - 40, cy - 14, 54, 28); ctx.strokeRect(f.x - 40, cy - 14, 54, 28);
@@ -1980,11 +1855,11 @@
         }
         ctx.fillStyle = f.color; ctx.font = "bold 15px Microsoft JhengHei";
         ctx.fillText(f.name, bx + 10, by + 22);
-        ctx.fillStyle = "#94a3b8"; ctx.font = "13px Microsoft JhengHei";
+        ctx.fillStyle = "#475569"; ctx.font = "13px Microsoft JhengHei";
         ctx.fillText(f.sub, bx + 10, by + (f.side === "top" ? 134 : 36));
         // 房內有誰
         const inRoom = obstacles.filter(o => o.type === "person" && o.inside && o.errand && o.errand.ward === f);
-        ctx.fillStyle = "#fbbf24"; ctx.font = "13px Microsoft JhengHei";
+        ctx.fillStyle = "#b45309"; ctx.font = "13px Microsoft JhengHei";
         inRoom.slice(0, 2).forEach((o, i) => ctx.fillText(`👤 ${o.label}`, bx + 10, by + (f.side === "top" ? 40 : 54) + i * 13));
       }
 
@@ -2003,31 +1878,31 @@
       }
 
       // Nursing Station & Charging Dock (Bottom Left)
-      ctx.fillStyle = "#1e293b";
+      ctx.fillStyle = "#e2e8f0";
       ctx.fillRect(60, 315, 140, 145);
-      ctx.strokeStyle = "#06b6d4";
+      ctx.strokeStyle = "#0891b2";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(60, 315, 140, 145);
-      ctx.fillStyle = "#06b6d4";
+      ctx.fillStyle = "#0891b2";
       ctx.font = "bold 15px Microsoft JhengHei";
       ctx.fillText("護理站 / 充電座", 82, 442);
 
       // 住院醫師值班室（左上角，門開向主走廊）
-      ctx.fillStyle = "#171a33";
+      ctx.fillStyle = "#f5f3ff";
       ctx.fillRect(CLINIC.boxX, CLINIC.boxY, CLINIC.w, CLINIC.h);
-      ctx.strokeStyle = "#a78bfa";
+      ctx.strokeStyle = "#7c3aed";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(CLINIC.boxX, CLINIC.boxY, CLINIC.w, CLINIC.h);
-      ctx.fillStyle = "#162032";
+      ctx.fillStyle = "#eef2f7";
       ctx.fillRect(CLINIC.x - 24, CLINIC.doorY - 3, 48, 6);
-      ctx.fillStyle = "#1e293b"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1;
+      ctx.fillStyle = "#e2e8f0"; ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1;
       ctx.fillRect(CLINIC.x - 28, 96, 56, 16); ctx.strokeRect(CLINIC.x - 28, 96, 56, 16);   // 診桌
-      ctx.fillStyle = "#334155"; ctx.fillRect(CLINIC.x - 8, 86, 16, 9);                      // 螢幕
-      ctx.fillRect(CLINIC.x - 28, 142, 56, 24); ctx.strokeRect(CLINIC.x - 28, 142, 56, 24); ctx.fillStyle = "#94a3b8"; ctx.fillRect(CLINIC.x - 25, 145, 14, 18); // 值班床
-      ctx.fillStyle = "#c4b5fd";
+      ctx.fillStyle = "#cbd5e1"; ctx.fillRect(CLINIC.x - 8, 86, 16, 9);                      // 螢幕
+      ctx.fillRect(CLINIC.x - 28, 142, 56, 24); ctx.strokeRect(CLINIC.x - 28, 142, 56, 24); ctx.fillStyle = "#475569"; ctx.fillRect(CLINIC.x - 25, 145, 14, 18); // 值班床
+      ctx.fillStyle = "#6d28d9";
       ctx.font = "bold 16px Microsoft JhengHei";
       ctx.fillText("醫師值班室", CLINIC.boxX + 10, CLINIC.boxY + 22);
-      ctx.fillStyle = "#94a3b8";
+      ctx.fillStyle = "#475569";
       ctx.font = "13px Microsoft JhengHei";
       ctx.fillText("住院醫師・會診", CLINIC.boxX + 10, CLINIC.boxY + 126);
 
@@ -2039,21 +1914,21 @@
 
         ctx.fillStyle = isTarget
           ? (simState === "CODE_BLUE" || simState === "ARRIVED" ? "rgba(239, 68, 68, 0.22)" : "rgba(245, 158, 11, 0.2)")
-          : "#131c2e";
+          : "#ffffff";
         ctx.fillRect(boxX, boxY, 150, 140);
 
         ctx.strokeStyle = isTarget
-          ? (simState === "CODE_BLUE" || simState === "ARRIVED" ? "#ef4444" : "#f59e0b")
-          : "#334155";
+          ? (simState === "CODE_BLUE" || simState === "ARRIVED" ? "#dc2626" : "#d97706")
+          : "#cbd5e1";
         ctx.lineWidth = isTarget ? 2.5 : 1.5;
         ctx.strokeRect(boxX, boxY, 150, 140);
 
         // Doorway opening
-        ctx.fillStyle = "#162032";
+        ctx.fillStyle = "#eef2f7";
         ctx.fillRect(w.x - 24, w.doorY - 3, 48, 6);
 
         // Hospital Bed Icon
-        ctx.fillStyle = "#1e293b";
+        ctx.fillStyle = "#e2e8f0";
         ctx.strokeStyle = "#64748b";
         ctx.lineWidth = 1;
         ctx.fillRect(w.x - 28, w.y - 18, 56, 32);
@@ -2078,7 +1953,7 @@
           // 醫師已在床邊但 AED（護理車）還沒到：標示「CPR 中・等 AED」
           const aedHere = activeWard === w && (simState === "ARRIVED" || simState === "PRE_READY");
           if ((pt.state === "CRITICAL" || pt.state === "TREATING") && doctorAtBed(pt) && !aedHere) {
-            ctx.fillStyle = "#fbbf24"; ctx.font = "bold 11px Microsoft JhengHei";
+            ctx.fillStyle = "#b45309"; ctx.font = "bold 11px Microsoft JhengHei";
             ctx.fillText("CPR 中・等 AED", w.x - 28, w.y - 24);
           }
           // 數值在床下（置中）；預警分數在床的右側，避免文字超出病房
@@ -2095,16 +1970,16 @@
 
         // 房內有誰、在做什麼
         const inRoom = obstacles.filter(o => o.type === "person" && o.inside && o.errand && o.errand.ward === w);
-        ctx.fillStyle = "#fbbf24";
+        ctx.fillStyle = "#b45309";
         ctx.font = "13px Microsoft JhengHei";
         inRoom.slice(0, 2).forEach((o, i) => ctx.fillText(`👤 ${o.label}：${o.errand.text}`, boxX + 12, boxY + 40 + i * 13));
 
         // Labels
-        ctx.fillStyle = isTarget ? "#fca5a5" : "#e2e8f0";
+        ctx.fillStyle = isTarget ? "#b91c1c" : "#1e293b";
         ctx.font = "bold 16px Microsoft JhengHei";
         ctx.fillText(w.name, boxX + 12, boxY + 22);
 
-        ctx.fillStyle = "#94a3b8";
+        ctx.fillStyle = "#475569";
         ctx.font = "13px Microsoft JhengHei";
         ctx.fillText(w.patient, boxX + 12, boxY + 126);
       }
@@ -2115,11 +1990,11 @@
           if (obs.inside) continue;
           const yielding = obs.state === "yield";
           const helping = !!obs.task;
-          ctx.fillStyle = helping ? "#60a5fa" : (yielding ? "#34d399" : "#f59e0b");
+          ctx.fillStyle = helping ? "#60a5fa" : (yielding ? "#047857" : "#d97706");
           ctx.beginPath();
           ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = helping ? "#dbeafe" : (yielding ? "#d1fae5" : "#fef3c7");
+          ctx.fillStyle = helping ? "#1d4ed8" : (yielding ? "#047857" : "#92400e");
           ctx.font = "13px Microsoft JhengHei";
           ctx.fillText(helping ? obs.label + "：幫忙移點滴架" : (yielding ? obs.label + "：讓道中" : obs.label + (obs.errand ? "：" + (obs.errand.phase === "stay" || obs.errand.spot === "walk" ? "" : "去") + obs.errand.text : "")), obs.x - 14, obs.y - 15);
 
@@ -2127,12 +2002,12 @@
           // 醫師：白袍＋紅十字
           ctx.fillStyle = "#f8fafc";
           ctx.beginPath(); ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = "#a78bfa"; ctx.lineWidth = 2; ctx.stroke();
-          ctx.fillStyle = "#ef4444";
+          ctx.strokeStyle = "#7c3aed"; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = "#dc2626";
           ctx.fillRect(obs.x - 1.5, obs.y - 6, 3, 12);
           ctx.fillRect(obs.x - 6, obs.y - 1.5, 12, 3);
           const dl = { clinic: "醫師（值班室）", going: "醫師：趕往病房", atBed: "醫師：急救中", returning: "醫師：返回值班室" }[obs.state].replace("醫師", obs.label);
-          ctx.fillStyle = "#ddd6fe";
+          ctx.fillStyle = "#6d28d9";
           ctx.font = "13px Microsoft JhengHei";
           ctx.fillText(dl, obs.x - 24, obs.y - 16);
         } else {
@@ -2141,10 +2016,10 @@
           ctx.beginPath();
           ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = "#e9d5ff";
+          ctx.strokeStyle = "#7e22ce";
           ctx.lineWidth = 1.5;
           ctx.stroke();
-          ctx.fillStyle = "#e9d5ff";
+          ctx.fillStyle = "#7e22ce";
           ctx.font = "13px Microsoft JhengHei";
           ctx.fillText(obs.parked ? obs.label + "(已移開)" : obs.label, obs.x - 16, obs.y - 12);
         }
@@ -2174,7 +2049,7 @@
 
         ctx.strokeStyle = hitObstacle
           ? "rgba(239, 68, 68, 0.85)"
-          : "rgba(6, 182, 212, 0.25)";
+          : "rgba(8, 145, 178, 0.35)";
         ctx.lineWidth = hitObstacle ? 1.8 : 1;
         ctx.beginPath();
         ctx.moveTo(cart.x, cart.y);
@@ -2210,8 +2085,8 @@
       ctx.translate(cart.x, cart.y);
       ctx.rotate(cart.angle);
 
-      ctx.fillStyle = "#06b6d4";
-      ctx.strokeStyle = "#ffffff";
+      ctx.fillStyle = "#0891b2";
+      ctx.strokeStyle = "#164e63";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.roundRect(-13, -9, 26, 18, 4);   // 約 1.0 m × 0.7 m，車身完全落在碰撞半徑（15 px）之內
@@ -2221,8 +2096,8 @@
       // Top Emergency Strobe Light
       const strobeRed = Math.floor(performance.now() / 150) % 2 === 0;
       ctx.fillStyle = simState === "CODE_BLUE"
-        ? (strobeRed ? "#ef4444" : "#3b82f6")
-        : (simState === "ARRIVED" ? "#10b981" : "#f59e0b");
+        ? (strobeRed ? "#dc2626" : "#3b82f6")
+        : (simState === "ARRIVED" ? "#059669" : "#d97706");
       ctx.beginPath();
       ctx.arc(4, 0, 5, 0, Math.PI * 2);
       ctx.fill();
@@ -2239,7 +2114,7 @@
       const isAbnormal = ["PRE_WARNING", "PRE_READY", "CODE_BLUE", "ARRIVED"].includes(simState);
       const ap = activeWard && patients[activeWard.id];
       const noEcg = isAbnormal && ap && ap.dev !== "ECG" && ap.dev !== "PATCH";   // 這位病人沒接心電圖：畫脈波／呼吸波形
-      ecgCtx.strokeStyle = isAbnormal ? "#ef4444" : "#10b981";
+      ecgCtx.strokeStyle = isAbnormal ? "#dc2626" : "#059669";
       ecgCtx.lineWidth = 2;
       ecgCtx.beginPath();
 
@@ -2271,7 +2146,7 @@
     const EXP_CROWDS = [0, 3, 6];
     const CONDS = ["trad", "manual", "amr", "warn", "nurse"];
     const COND_NAME = { trad: "A 傳統推車", manual: "B 自走車・人工派車", amr: "C 生命徵象直連・自動派車", warn: "D 自動派車＋預警搶跑", nurse: "E 護理師拿 AED 跑過去" };
-    const COND_COLOR = { trad: "#94a3b8", manual: "#a78bfa", amr: "#06b6d4", warn: "#10b981", nurse: "#f59e0b" };
+    const COND_COLOR = { trad: "#64748b", manual: "#7c3aed", amr: "#0891b2", warn: "#059669", nurse: "#d97706" };
     const EST_CONDS = ["trad", "nurse"];   // 以路徑模型估算、不跑模擬的情境
     let expRows = [];
 
@@ -2455,7 +2330,7 @@
         <th>2 分鐘內到床</th><th>接觸 (幀)</th><th>最小人車淨距 (m)</th><th>平均停等 (秒)</th><th>醫師到場 (秒)</th><th>醫師先到比例</th><th>醫師等 AED (秒)</th></tr>`;
       for (const crowd of EXP_CROWDS) for (const c of CONDS) {
         const g = S[c + crowd];
-        html += `<tr><td>${crowd === 0 ? "空曠" : "+" + crowd}</td><td style="color:${COND_COLOR[c]}">${COND_NAME[c]}</td><td>${g.rows.length}</td>
+        html += `<tr><td>${crowd === 0 ? "空曠" : "+" + crowd}</td><td style="box-shadow:inset 5px 0 ${COND_COLOR[c]};padding-left:14px">${COND_NAME[c]}</td><td>${g.rows.length}</td>
           <td>${g.m.toFixed(1)} ± ${g.s.toFixed(1)}</td><td>${g.med.toFixed(1)}</td><td>${g.p90.toFixed(1)}</td>
           <td>${(g.within2 * 100).toFixed(0)}%</td><td>${g.coll === null ? "—" : g.coll}</td><td>${f2(g.minClr)}</td>
           <td>${f1(g.stop)}</td><td>${f1(g.doc)}</td><td>${g.docFirst === null ? "—" : (g.docFirst * 100).toFixed(0) + "%"}</td><td>${f1(g.aedWait)}</td></tr>`;
@@ -2515,7 +2390,6 @@
         <p><b>參考：現行人工派車 B vs 傳統推車 A</b>　${line(ref)}。對照組 B（車子從護理站旁的充電座出發）人車接觸共 ${bColl} 幀。</p>
         <p class="hint-text">註：所有情境都包含「裝置確認異常」（床邊生理監視器 ${MODEL.T_DET.ECG} 秒、連續血氧 ${MODEL.T_DET.OXI} 秒、穿戴式心電貼片 ${MODEL.T_DET.PATCH} 秒）與「進房停到床邊 ${MODEL.T_DOCK} 秒」；C、D 另含「系統派車 ${MODEL.T_DISPATCH} 秒」。A、E 為依假設參數的估算值；B 的人工延遲（發現→跑到護理站→設定目的地）為估算值，車輛行駛段為模擬實測；C、D 的行駛段為模擬實測值。p 值為 Wilcoxon 符號等級檢定（雙尾、常態近似）。</p>`;
       document.getElementById("expSummary").innerHTML = summary;
-      document.getElementById("reportResult").innerHTML = summary + document.getElementById("expTable").innerHTML;
     }
 
     function drawExpChart(S) {
@@ -2524,16 +2398,16 @@
       g.clearRect(0, 0, W, H);
       const maxV = Math.max(130, ...Object.values(S).map(s => s.m + s.s)) * 1.1;
       const y = v => H - B - (v / maxV) * (H - B - T);
-      g.strokeStyle = "#1e293b"; g.fillStyle = "#94a3b8"; g.font = "11px Microsoft JhengHei"; g.lineWidth = 1;
+      g.strokeStyle = "#e2e8f0"; g.fillStyle = "#475569"; g.font = "11px Microsoft JhengHei"; g.lineWidth = 1;
       for (let v = 0; v <= maxV; v += 20) {
         g.beginPath(); g.moveTo(L, y(v)); g.lineTo(W - R, y(v)); g.stroke();
         g.fillText(v, 8, y(v) + 4);
       }
       g.save(); g.translate(12, T + 60); g.fillText("秒", 0, 0); g.restore();
       // 2 分鐘參考線
-      g.setLineDash([6, 4]); g.strokeStyle = "#ef4444";
+      g.setLineDash([6, 4]); g.strokeStyle = "#dc2626";
       g.beginPath(); g.moveTo(L, y(120)); g.lineTo(W - R, y(120)); g.stroke(); g.setLineDash([]);
-      g.fillStyle = "#fca5a5"; g.fillText("2 分鐘", W - R - 44, y(120) - 4);
+      g.fillStyle = "#b91c1c"; g.fillText("2 分鐘", W - R - 44, y(120) - 4);
 
       const groupW = (W - L - R) / EXP_CROWDS.length, barW = groupW / 7;
       EXP_CROWDS.forEach((crowd, gi) => {
@@ -2542,14 +2416,14 @@
           const x = L + gi * groupW + groupW * 0.08 + ci * (barW + 4);
           g.fillStyle = COND_COLOR[cond];
           g.fillRect(x, y(s.m), barW, y(0) - y(s.m));
-          g.strokeStyle = "#e2e8f0"; g.beginPath();
+          g.strokeStyle = "#1e293b"; g.beginPath();
           g.moveTo(x + barW / 2, y(Math.max(0, s.m - s.s))); g.lineTo(x + barW / 2, y(s.m + s.s));
           g.moveTo(x + barW / 2 - 5, y(s.m + s.s)); g.lineTo(x + barW / 2 + 5, y(s.m + s.s));
           g.moveTo(x + barW / 2 - 5, y(Math.max(0, s.m - s.s))); g.lineTo(x + barW / 2 + 5, y(Math.max(0, s.m - s.s)));
           g.stroke();
-          g.fillStyle = "#e2e8f0"; g.fillText(s.m.toFixed(0), x + 2, y(s.m + s.s) - 4);
+          g.fillStyle = "#1e293b"; g.fillText(s.m.toFixed(0), x + 2, y(s.m + s.s) - 4);
         });
-        g.fillStyle = "#cbd5e1";
+        g.fillStyle = "#334155";
         g.fillText(crowd === 0 ? "走廊空曠" : `走廊 +${crowd}`, L + gi * groupW + groupW * 0.3, H - 12);
       });
       // 圖例
@@ -2557,7 +2431,7 @@
       const SHORT = { trad: "A 傳統推車", manual: "B 人工派車", amr: "C 自動派車", warn: "D 預警搶跑", nurse: "E 護理師拿 AED" };
       for (const cond of CONDS) {
         g.fillStyle = COND_COLOR[cond]; g.fillRect(lx, T, 10, 10);
-        g.fillStyle = "#e2e8f0"; g.fillText(SHORT[cond], lx + 14, T + 9);
+        g.fillStyle = "#1e293b"; g.fillText(SHORT[cond], lx + 14, T + 9);
         lx += g.measureText(SHORT[cond]).width + 22;
       }
     }
@@ -2636,8 +2510,8 @@
     requestAnimationFrame(mainLoop);
   </script>
   <script>
-  { // 分頁切換（#sim / #exp / #doc）
-    const tabs = ["sim", "exp", "doc"];
+  { // 分頁切換（#sim / #exp）
+    const tabs = ["sim", "exp"];
     const show = () => {
       const h = location.hash.slice(1), cur = tabs.includes(h) ? h : "sim";
       for (const x of tabs) {
